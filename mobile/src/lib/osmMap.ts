@@ -36,7 +36,7 @@ export function latLonToTileCoords(
 }
 
 /**
- * Buduje siatkę 3x3 kafelków OpenStreetMap wyśrodkowaną dokładnie na punkcie (lat, lon).
+ * Buduje siatkę 3x3 kafelków mapy (Esri World Street Map) wyśrodkowaną dokładnie na punkcie (lat, lon).
  */
 export function buildOsmTileGrid(lat: number, lon: number, zoom = DEFAULT_MAP_ZOOM): OsmTileItem[] {
   const n = 2 ** zoom
@@ -51,7 +51,7 @@ export function buildOsmTileGrid(lat: number, lon: number, zoom = DEFAULT_MAP_ZO
       const x = (((tileX + dx) % n) + n) % n
       tiles.push({
         key: `${zoom}-${x}-${y}`,
-        url: `https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`,
+        url: `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${y}/${x}`,
         offsetLeft: dx * TILE_SIZE - pixelX,
         offsetTop: dy * TILE_SIZE - pixelY,
       })

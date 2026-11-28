@@ -22,8 +22,13 @@ describe('mobile locationMap logic', () => {
     const tiles = buildOsmTileGrid(54.1115, 22.9308, 15)
 
     expect(tiles).toHaveLength(9)
-    expect(tiles[0]?.url).toMatch(/^https:\/\/tile\.openstreetmap\.org\/15\/\d+\/\d+\.png$/)
+    expect(tiles[0]?.url).toMatch(
+      /^https:\/\/server\.arcgisonline\.com\/ArcGIS\/rest\/services\/World_Street_Map\/MapServer\/tile\/15\/\d+\/\d+$/,
+    )
     const centerTile = tiles[4]!
+    expect(centerTile.url).toBe(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/15/10503/18471',
+    )
     expect(centerTile.offsetLeft).toBeGreaterThan(-256)
     expect(centerTile.offsetLeft).toBeLessThanOrEqual(0)
     expect(centerTile.offsetTop).toBeGreaterThan(-256)

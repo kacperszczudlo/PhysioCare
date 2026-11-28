@@ -133,10 +133,7 @@ export const LocationMapCard: React.FC<LocationMapCardProps> = ({
               {tiles.map((tile) => (
                 <Image
                   key={tile.key}
-                  source={{
-                    uri: tile.url,
-                    headers: { 'User-Agent': 'PhysioCare-Mobile/1.0' },
-                  }}
+                  source={{ uri: tile.url }}
                   style={[styles.mapTile, { left: tile.offsetLeft, top: tile.offsetTop }]}
                   resizeMode="cover"
                   onError={() => setImageError(true)}
@@ -147,7 +144,7 @@ export const LocationMapCard: React.FC<LocationMapCardProps> = ({
               <Ionicons name="location" size={32} color="#C93B2B" />
             </View>
             <View style={styles.attributionBadge} pointerEvents="none">
-              <Text style={styles.attributionText}>© OpenStreetMap</Text>
+              <Text style={styles.attributionText}>© Esri</Text>
             </View>
           </>
         ) : (
