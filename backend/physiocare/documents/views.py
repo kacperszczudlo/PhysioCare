@@ -1,3 +1,4 @@
+import io
 import os
 
 from django.conf import settings
@@ -73,40 +74,6 @@ class TherapistDocumentUploadView(generics.ListCreateAPIView):
             raise Http404
 
         return MedicalDocument.objects.filter(patient=patient).order_by('-created_at')
-
-
-class TherapistDocumentDetailView(generics.DestroyAPIView):
-    """Widok umożliwiający terapeucie usunięcie udostępnionego dokumentu PDF pacjenta."""
-
-    permission_classes = [IsAuthenticated, IsTherapist]
-
-    def get_object(self) -> MedicalDocument:
-        """Pobiera dokument medyczny należący do aktywnego pacjenta terapeuty."""
-        doc = (
-            MedicalDocument.objects.select_related('patient')
-            .filter(
-                pk=self.kwargs['pk'],
-                patient__therapist_links__therapist=self.request.user.therapist_profile,
-                patient__therapist_links__status='ACTIVE',
-                patient__user__is_active=True,
-            )
-            .first()
-        )
-        if doc is None:
-            raise Http404
-        return doc
-
-    def perform_destroy(self, instance: MedicalDocument) -> None:
-        """Usuwa rekord dokumentu oraz powiązany plik fizyczny z dysku."""
-        relative = instance.file_url.removeprefix('/media/').lstrip('/')
-        if relative and '..' not in relative.split('/'):
-            try:
-                path = safe_join(str(settings.MEDIA_ROOT), relative)
-            except ValueError:
-                path = ''
-            if path and os.path.isfile(path):
-                os.remove(path)
-        instance.delete()
 
     def create(self, request: Request, *args: object, **kwargs: object) -> Response:
         """Przetwarza przesłany plik dokumentu medycznego i przypisuje go do pacjenta.
@@ -209,6 +176,43 @@ class TherapistDocumentDetailView(generics.DestroyAPIView):
         return Response(MedicalDocumentSerializer(document).data, status=status.HTTP_201_CREATED)
 
 
+class TherapistDocumentDetailView(generics.DestroyAPIView):
+    """Widok umożliwiający terapeucie usunięcie udostępnionego dokumentu PDF pacjenta."""
+
+    permission_classes = [IsAuthenticated, IsTherapist]
+
+    def get_object(self) -> MedicalDocument:
+        """Pobiera dokument medyczny należący do aktywnego pacjenta terapeuty."""
+        doc = (
+            MedicalDocument.objects.select_related('patient')
+            .filter(
+                pk=self.kwargs['pk'],
+                patient__therapist_links__therapist=self.request.user.therapist_profile,
+                patient__therapist_links__status='ACTIVE',
+                patient__user__is_active=True,
+            )
+            .first()
+        )
+        if doc is None:
+            raise Http404
+        return doc
+
+    def perform_destroy(self, instance: MedicalDocument) -> None:
+        """Usuwa rekord dokumentu oraz powiązany plik z bazy StoredMedia i z dysku."""
+        relative = instance.file_url.removeprefix('/media/').lstrip('/')
+        if relative and '..' not in relative.split('/'):
+            from core.models import StoredMedia
+
+            StoredMedia.objects.filter(path=relative).delete()
+            try:
+                path = safe_join(str(settings.MEDIA_ROOT), relative)
+            except ValueError:
+                path = ''
+            if path and os.path.isfile(path):
+                os.remove(path)
+        instance.delete()
+
+
 class DocumentDownloadView(APIView):
     """Widok pobierania pliku dokumentu medycznego."""
 
@@ -242,6 +246,21 @@ class DocumentDownloadView(APIView):
         relative = document.file_url.removeprefix('/media/').lstrip('/')
         if not relative or '..' in relative.split('/'):
             raise Http404
+
+        from core.models import StoredMedia
+
+        stored = StoredMedia.objects.filter(path=relative).first()
+        if stored is not None:
+            response = FileResponse(
+                io.BytesIO(bytes(stored.data)),
+                content_type=stored.content_type or document.mime_type,
+                as_attachment=True,
+            )
+            response['X-Content-Type-Options'] = 'nosniff'
+            response['Cache-Control'] = 'private, no-store'
+            response['Content-Security-Policy'] = "sandbox; default-src 'none'"
+            return response
+
         try:
             path = safe_join(str(settings.MEDIA_ROOT), relative)
         except ValueError as exc:
