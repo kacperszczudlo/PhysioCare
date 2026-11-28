@@ -5,7 +5,7 @@
 
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { getErrorMessage, isNetworkFailure } from '@/api/client'
 import { patientApi } from '@/api/patient'
@@ -15,7 +15,7 @@ import { MobileExerciseDetailSkeleton } from '@/components/skeletons/MobileSkele
 import { Button } from '@/components/Button'
 import { ExerciseVideoPlayer } from '@/components/ExerciseVideoPlayer'
 import { SectionCard } from '@/components/ScreenHeader'
-import { downloadAuthenticatedMediaToCache, useAuthenticatedMediaSource } from '@/lib/authMedia'
+import { openAuthenticatedPdf, useAuthenticatedMediaSource } from '@/lib/authMedia'
 import { getCachedExerciseDetail, setCachedExerciseDetail } from '@/offline/offlineCache'
 import { enqueueExerciseToggle } from '@/offline/offlineQueue'
 import { useToast } from '@/components/ToastContext'
@@ -168,23 +168,9 @@ export default function ExerciseDetailScreen() {
       return
     }
     setMediaError(null)
-    try {
-      const localUri = await downloadAuthenticatedMediaToCache(
-        item.exercise_file_url,
-        'exercise.pdf',
-      )
-      if (!localUri) {
-        setMediaError('Nie można pobrać PDF.')
-        return
-      }
-      const supported = await Linking.canOpenURL(localUri)
-      if (!supported) {
-        setMediaError('Nie można otworzyć PDF na urządzeniu.')
-        return
-      }
-      await Linking.openURL(localUri)
-    } catch {
-      setMediaError('Nie udało się otworzyć PDF.')
+    const result = await openAuthenticatedPdf(item.exercise_file_url, 'exercise.pdf')
+    if (!result.ok) {
+      setMediaError(result.reason)
     }
   }
 

@@ -5,6 +5,7 @@ import { patientsApi, treatmentApi } from '@/api/treatment'
 import { getErrorMessage } from '@/api/client'
 import type { EpisodeStatus, PatientDetail, TreatmentEpisode, VisitNote } from '@/api/types'
 import { EmptyState, ErrorBanner, LoadingBlock } from '@/components/AsyncState'
+import { AuthMediaPdfLink } from '@/components/AuthMedia'
 import { PatientDetailSkeleton } from '@/components/skeletons/WebSkeletons'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -49,6 +50,15 @@ export function PatientDetailPage() {
   const [pdfFile, setPdfFile] = useState<File | null>(null)
   const [pdfBusy, setPdfBusy] = useState(false)
   const [pdfMessage, setPdfMessage] = useState<string | null>(null)
+  const [documents, setDocuments] = useState<
+    Array<{
+      id: string
+      title: string
+      file_url: string
+      mime_type: string
+      created_at: string
+    }>
+  >([])
 
   const selected = episodes.find((episode) => episode.id === selectedId) ?? null
 
@@ -56,12 +66,14 @@ export function PatientDetailPage() {
     setLoading(true)
     setError(null)
     try {
-      const [profile, episodeList] = await Promise.all([
+      const [profile, episodeList, documentList] = await Promise.all([
         patientsApi.get(patientId),
         treatmentApi.listEpisodes(patientId),
+        treatmentApi.listDocuments(patientId),
       ])
       setPatient(profile)
       setEpisodes(episodeList)
+      setDocuments(documentList)
       setSelectedId((prev) => {
         if (prev && episodeList.some((item) => item.id === prev)) {
           return prev
@@ -72,6 +84,7 @@ export function PatientDetailPage() {
       setError(getErrorMessage(err, 'Nie udało się otworzyć karty pacjenta.'))
       setPatient(null)
       setEpisodes([])
+      setDocuments([])
     } finally {
       setLoading(false)
     }
@@ -212,12 +225,13 @@ export function PatientDetailPage() {
     setPdfMessage(null)
     setError(null)
     try {
-      await treatmentApi.uploadDocument({
+      const created = await treatmentApi.uploadDocument({
         patientId,
         title,
         file: pdfFile,
         episodeId: selectedId,
       })
+      setDocuments((prev) => [created, ...prev])
       setPdfTitle('')
       setPdfFile(null)
       setPdfMessage('PDF udostępniony pacjentowi w skrzynce dokumentacji.')
@@ -304,6 +318,33 @@ export function PatientDetailPage() {
             ) : null}
           </div>
         </form>
+        <div className="patient-pdf-list">
+          <h3>Udostępnione dokumenty PDF ({documents.length})</h3>
+          {documents.length === 0 ? (
+            <p className="patient-muted">Brak udostępnionych dokumentów PDF.</p>
+          ) : (
+            <ul className="patient-pdf-list__items">
+              {documents.map((doc) => (
+                <li key={doc.id} className="patient-pdf-list__item">
+                  <div className="patient-pdf-list__meta">
+                    <span className="patient-pdf-list__title">{doc.title}</span>
+                    <span className="patient-pdf-list__date">
+                      {new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium' }).format(
+                        new Date(doc.created_at),
+                      )}
+                    </span>
+                  </div>
+                  <AuthMediaPdfLink
+                    path={`/api/v1/documents/${doc.id}/download/`}
+                    className="patient-pdf-list__link"
+                  >
+                    Otwórz PDF
+                  </AuthMediaPdfLink>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
 
       <div className="patient-layout">

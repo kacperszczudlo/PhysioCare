@@ -5,15 +5,7 @@
 
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Linking,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { getErrorMessage } from '@/api/client'
 import { patientApi } from '@/api/patient'
@@ -26,7 +18,8 @@ import type {
 import { EmptyState, ErrorBanner, LoadingBlock } from '@/components/AsyncState'
 import { MobileDocumentsSkeleton } from '@/components/skeletons/MobileSkeletons'
 import { ScreenHeader } from '@/components/ScreenHeader'
-import { downloadAuthenticatedMediaToCache } from '@/lib/authMedia'
+import { useToast } from '@/components/ToastContext'
+import { openAuthenticatedPdf } from '@/lib/authMedia'
 import { formatDate } from '@/lib/format'
 import { isDocumentRealtimeEvent, isDashboardRealtimeEvent } from '@/realtime/types'
 import { useRealtimeEvents } from '@/realtime/useRealtimeEvents'
@@ -404,13 +397,21 @@ function DocumentCard({
   expanded: boolean
   onToggle: () => void
 }) {
+  const { toast } = useToast()
+  const [pdfBusy, setPdfBusy] = useState(false)
+
   async function openPdf() {
-    if (!doc.file_url) {
+    if (!doc.file_url || pdfBusy) {
       return
     }
-    const localUri = await downloadAuthenticatedMediaToCache(doc.file_url, 'clinical.pdf')
-    if (localUri) {
-      await Linking.openURL(localUri)
+    setPdfBusy(true)
+    try {
+      const result = await openAuthenticatedPdf(doc.file_url, 'clinical.pdf')
+      if (!result.ok) {
+        toast.error('Nie udało się otworzyć PDF', result.reason)
+      }
+    } finally {
+      setPdfBusy(false)
     }
   }
 
@@ -436,11 +437,12 @@ function DocumentCard({
           {doc.kind === 'pdf' && doc.file_url ? (
             <Pressable
               onPress={() => void openPdf()}
+              disabled={pdfBusy}
               style={styles.pdfBtn}
               accessibilityRole="link"
               accessibilityLabel="Otwórz plik PDF"
             >
-              <Text style={styles.pdfBtnLabel}>Otwórz PDF</Text>
+              <Text style={styles.pdfBtnLabel}>{pdfBusy ? 'Pobieranie…' : 'Otwórz PDF'}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -511,7 +513,7 @@ function DetailRows({ doc }: { doc: ClinicalDocumentItem }) {
     pushRow(rows, 'Aktywność', d.activity_notes)
     pushRow(rows, 'Następny krok', d.next_step)
   } else if (doc.kind === 'pdf') {
-    pushRow(rows, 'Typ pliku', d.mime_type)
+    pushRow(rows, 'Typ pliku', formatMimeTypeLabel(d.mime_type))
   }
 
   return (
@@ -524,6 +526,23 @@ function DetailRows({ doc }: { doc: ClinicalDocumentItem }) {
       ))}
     </View>
   )
+}
+
+function formatMimeTypeLabel(mimeType: unknown): string {
+  const raw = detailText(mimeType).trim().toLowerCase()
+  switch (raw) {
+    case 'application/pdf':
+      return 'Dokument PDF'
+    case 'image/jpeg':
+    case 'image/jpg':
+      return 'Obraz JPEG'
+    case 'image/png':
+      return 'Obraz PNG'
+    case 'video/mp4':
+      return 'Wideo MP4'
+    default:
+      return detailText(mimeType).trim()
+  }
 }
 
 function pushRow(rows: { label: string; value: string }[], label: string, value: unknown) {

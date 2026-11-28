@@ -239,3 +239,36 @@ def test_upload_linked_to_valid_visit_and_episode(
     assert doc.visit == visit
     assert doc.episode == episode
 
+
+@pytest.mark.django_db
+def test_therapist_can_list_patient_documents(
+    api_client: object, therapist: object, patient: object, unlinked_patient: object,
+) -> None:
+    """Terapeuta może pobrać listę dokumentów PDF udostępnionych powiązanemu pacjentowi."""
+    MedicalDocument.objects.create(
+        patient=patient,
+        uploaded_by=therapist.user,
+        title='Karta oceny funkcjonalnej',
+        file_url='/media/documents/karta.pdf',
+        mime_type='application/pdf',
+    )
+    MedicalDocument.objects.create(
+        patient=unlinked_patient,
+        uploaded_by=therapist.user,
+        title='Cudzy dokument',
+        file_url='/media/documents/cudzy.pdf',
+        mime_type='application/pdf',
+    )
+
+    api_client.force_authenticate(user=therapist.user)
+    ok_res = api_client.get(f'/api/v1/therapist/documents/?patient_id={patient.id}')
+    assert ok_res.status_code == status.HTTP_200_OK
+    items = ok_res.data['results'] if 'results' in ok_res.data else ok_res.data
+    assert len(items) == 1
+    assert items[0]['title'] == 'Karta oceny funkcjonalnej'
+
+    forbidden_res = api_client.get(
+        f'/api/v1/therapist/documents/?patient_id={unlinked_patient.id}'
+    )
+    assert forbidden_res.status_code == status.HTTP_404_NOT_FOUND
+

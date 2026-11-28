@@ -312,6 +312,20 @@ export const treatmentApi = {
     return api.get<MedicalDeviceCatalog>('/medical-devices/catalog/')
   },
 
+  /** Pobiera listę dokumentów PDF udostępnionych pacjentowi przez terapeutę. */
+  listDocuments(patientId: string) {
+    return listResults<{
+      id: string
+      title: string
+      file_url: string
+      mime_type: string
+      visit: string | null
+      episode: string | null
+      uploaded_by: string | null
+      created_at: string
+    }>(`/therapist/documents/?patient_id=${encodeURIComponent(patientId)}`)
+  },
+
   /** Wysyła dokument medyczny (PDF, zdjęcie RTG) dla pacjenta w FormData. */
   uploadDocument(payload: {
     patientId: string
@@ -331,6 +345,9 @@ export const treatmentApi = {
       title: string
       file_url: string
       mime_type: string
+      visit: string | null
+      episode: string | null
+      uploaded_by: string | null
       created_at: string
     }>('/therapist/documents/', body)
   },

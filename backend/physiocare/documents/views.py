@@ -45,13 +45,34 @@ class MeDocumentsListView(PatientSelfMixin, generics.ListAPIView):
         ).order_by('-created_at')
 
 
-class TherapistDocumentUploadView(generics.CreateAPIView):
-    """Widok umożliwiający terapeucie wgrywanie dokumentów medycznych dla pacjenta."""
+class TherapistDocumentUploadView(generics.ListCreateAPIView):
+    """Widok umożliwiający terapeucie listowanie oraz wgrywanie dokumentów medycznych dla pacjenta."""
 
     serializer_class = MedicalDocumentSerializer
     permission_classes = [IsAuthenticated, IsTherapist]
     throttle_classes = [DocumentUploadRateThrottle]
     parser_classes = [parsers.MultiPartParser, parsers.FormParser]
+
+    def get_queryset(self) -> QuerySet[MedicalDocument]:
+        """Zwraca listę dokumentów medycznych udostępnionych wskazanemu pacjentowi."""
+        from patients.models import PatientProfile
+
+        patient_id = self.request.query_params.get('patient_id')
+        if not patient_id:
+            raise Http404
+
+        patient = (
+            PatientProfile.objects.filter(
+                therapist_links__therapist=self.request.user.therapist_profile,
+                therapist_links__status='ACTIVE',
+                user__is_active=True,
+                pk=patient_id,
+            ).first()
+        )
+        if patient is None:
+            raise Http404
+
+        return MedicalDocument.objects.filter(patient=patient).order_by('-created_at')
 
     def create(self, request: Request, *args: object, **kwargs: object) -> Response:
         """Przetwarza przesłany plik dokumentu medycznego i przypisuje go do pacjenta.

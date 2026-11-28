@@ -109,6 +109,45 @@ export async function downloadAuthenticatedMediaToCache(
 }
 
 /**
+ * Pobiera chroniony plik PDF i otwiera go za pomocą natywnego okna udostępniania/podglądu (content:// URI na Androidzie).
+ */
+export async function openAuthenticatedPdf(
+  path: string | null | undefined,
+  filenameHint = 'document.pdf',
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  if (!path) {
+    return { ok: false, reason: 'Brak pliku PDF.' }
+  }
+
+  try {
+    const localUri = await downloadAuthenticatedMediaToCache(path, filenameHint)
+    if (!localUri) {
+      return { ok: false, reason: 'Nie udało się pobrać pliku PDF.' }
+    }
+
+    const Sharing = await import('expo-sharing')
+    if (await Sharing.isAvailableAsync()) {
+      await Sharing.shareAsync(localUri, {
+        mimeType: 'application/pdf',
+        dialogTitle: 'Otwórz lub zapisz dokument PDF',
+        UTI: 'com.adobe.pdf',
+      })
+      return { ok: true }
+    }
+
+    const { Linking } = await import('react-native')
+    const supported = await Linking.canOpenURL(localUri)
+    if (!supported) {
+      return { ok: false, reason: 'Nie można otworzyć pliku PDF na tym urządzeniu.' }
+    }
+    await Linking.openURL(localUri)
+    return { ok: true }
+  } catch {
+    return { ok: false, reason: 'Nie udało się otworzyć pliku PDF.' }
+  }
+}
+
+/**
  * Hook React do asynchronicznego pobierania autoryzowanego źródła multimediów.
  *
  * @param path - Ścieżka do chronionego pliku.
