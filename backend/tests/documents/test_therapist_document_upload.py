@@ -263,7 +263,7 @@ def test_therapist_can_list_patient_documents(
     api_client.force_authenticate(user=therapist.user)
     ok_res = api_client.get(f'/api/v1/therapist/documents/?patient_id={patient.id}')
     assert ok_res.status_code == status.HTTP_200_OK
-    items = ok_res.data['results'] if 'results' in ok_res.data else ok_res.data
+    items = ok_res.data.get('results', ok_res.data)
     assert len(items) == 1
     assert items[0]['title'] == 'Karta oceny funkcjonalnej'
 
