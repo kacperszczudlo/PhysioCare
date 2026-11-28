@@ -211,12 +211,15 @@ export function ClinicalActionsPanel({
         red_flags_noted: recRedFlags,
         funding_hint: recFunding,
       })
+      const hadRedFlags = recRedFlags
       setRecJustification('')
       setRecSpecialty('')
       setRecArea('')
       setRecRedFlags(false)
       await load()
-      onEpisodePossiblyUpdated?.()
+      if (hadRedFlags) {
+        onEpisodePossiblyUpdated?.()
+      }
     } catch (err) {
       setError(getErrorMessage(err, 'Nie udało się zapisać rekomendacji.'))
     } finally {

@@ -95,6 +95,15 @@ export function PatientDetailPage() {
     void loadPatient()
   }, [loadPatient])
 
+  const refreshEpisodes = useCallback(async () => {
+    try {
+      const episodeList = await treatmentApi.listEpisodes(patientId)
+      setEpisodes(episodeList)
+    } catch {
+      // Ciche odświeżenie epizodów w tle bez przerywania widoku karty pacjenta.
+    }
+  }, [patientId])
+
   useEffect(() => {
     if (!selected) {
       setIcd10('')
@@ -615,7 +624,7 @@ export function PatientDetailPage() {
               <ClinicalActionsPanel
                 patientId={patient.id}
                 episodeId={selected.id}
-                onEpisodePossiblyUpdated={() => void loadPatient()}
+                onEpisodePossiblyUpdated={() => void refreshEpisodes()}
               />
             </>
           )}
