@@ -351,4 +351,9 @@ export const treatmentApi = {
       created_at: string
     }>('/therapist/documents/', body)
   },
+
+  /** Usuwa dokument PDF udostępniony pacjentowi. */
+  deleteDocument(documentId: string) {
+    return api.delete<void>(`/therapist/documents/${encodeURIComponent(documentId)}/`)
+  },
 }

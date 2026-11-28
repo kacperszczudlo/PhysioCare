@@ -74,6 +74,40 @@ class TherapistDocumentUploadView(generics.ListCreateAPIView):
 
         return MedicalDocument.objects.filter(patient=patient).order_by('-created_at')
 
+
+class TherapistDocumentDetailView(generics.DestroyAPIView):
+    """Widok umożliwiający terapeucie usunięcie udostępnionego dokumentu PDF pacjenta."""
+
+    permission_classes = [IsAuthenticated, IsTherapist]
+
+    def get_object(self) -> MedicalDocument:
+        """Pobiera dokument medyczny należący do aktywnego pacjenta terapeuty."""
+        doc = (
+            MedicalDocument.objects.select_related('patient')
+            .filter(
+                pk=self.kwargs['pk'],
+                patient__therapist_links__therapist=self.request.user.therapist_profile,
+                patient__therapist_links__status='ACTIVE',
+                patient__user__is_active=True,
+            )
+            .first()
+        )
+        if doc is None:
+            raise Http404
+        return doc
+
+    def perform_destroy(self, instance: MedicalDocument) -> None:
+        """Usuwa rekord dokumentu oraz powiązany plik fizyczny z dysku."""
+        relative = instance.file_url.removeprefix('/media/').lstrip('/')
+        if relative and '..' not in relative.split('/'):
+            try:
+                path = safe_join(str(settings.MEDIA_ROOT), relative)
+            except ValueError:
+                path = ''
+            if path and os.path.isfile(path):
+                os.remove(path)
+        instance.delete()
+
     def create(self, request: Request, *args: object, **kwargs: object) -> Response:
         """Przetwarza przesłany plik dokumentu medycznego i przypisuje go do pacjenta.
 

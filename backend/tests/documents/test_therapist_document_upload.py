@@ -272,3 +272,32 @@ def test_therapist_can_list_patient_documents(
     )
     assert forbidden_res.status_code == status.HTTP_404_NOT_FOUND
 
+
+@pytest.mark.django_db
+def test_therapist_can_delete_patient_document(
+    api_client: object, therapist: object, patient: object, unlinked_patient: object,
+) -> None:
+    """Terapeuta może usunąć dokument PDF powiązanego pacjenta, ale nie cudzego."""
+    own_doc = MedicalDocument.objects.create(
+        patient=patient,
+        uploaded_by=therapist.user,
+        title='Do usunięcia',
+        file_url='/media/documents/delete-me.pdf',
+        mime_type='application/pdf',
+    )
+    other_doc = MedicalDocument.objects.create(
+        patient=unlinked_patient,
+        uploaded_by=therapist.user,
+        title='Cudzy',
+        file_url='/media/documents/other.pdf',
+        mime_type='application/pdf',
+    )
+
+    api_client.force_authenticate(user=therapist.user)
+    del_ok = api_client.delete(f'/api/v1/therapist/documents/{own_doc.id}/')
+    assert del_ok.status_code == status.HTTP_204_NO_CONTENT
+    assert not MedicalDocument.objects.filter(pk=own_doc.id).exists()
+
+    del_forbidden = api_client.delete(f'/api/v1/therapist/documents/{other_doc.id}/')
+    assert del_forbidden.status_code == status.HTTP_404_NOT_FOUND
+

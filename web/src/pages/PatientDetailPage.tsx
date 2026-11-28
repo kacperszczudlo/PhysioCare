@@ -49,6 +49,7 @@ export function PatientDetailPage() {
   const [pdfTitle, setPdfTitle] = useState('')
   const [pdfFile, setPdfFile] = useState<File | null>(null)
   const [pdfBusy, setPdfBusy] = useState(false)
+  const [pdfDeletingId, setPdfDeletingId] = useState<string | null>(null)
   const [pdfMessage, setPdfMessage] = useState<string | null>(null)
   const [documents, setDocuments] = useState<
     Array<{
@@ -242,6 +243,21 @@ export function PatientDetailPage() {
     }
   }
 
+  async function deletePdf(documentId: string) {
+    setPdfDeletingId(documentId)
+    setError(null)
+    setPdfMessage(null)
+    try {
+      await treatmentApi.deleteDocument(documentId)
+      setDocuments((prev) => prev.filter((doc) => doc.id !== documentId))
+      setPdfMessage('Dokument PDF został usunięty.')
+    } catch (err) {
+      setError(getErrorMessage(err, 'Nie udało się usunąć dokumentu PDF.'))
+    } finally {
+      setPdfDeletingId(null)
+    }
+  }
+
   if (loading) {
     return (
       <section>
@@ -334,12 +350,24 @@ export function PatientDetailPage() {
                       )}
                     </span>
                   </div>
-                  <AuthMediaPdfLink
-                    path={`/api/v1/documents/${doc.id}/download/`}
-                    className="patient-pdf-list__link"
-                  >
-                    Otwórz PDF
-                  </AuthMediaPdfLink>
+                  <div className="patient-pdf-list__actions">
+                    <AuthMediaPdfLink
+                      path={`/api/v1/${doc.id}/download/`}
+                      className="patient-pdf-list__link"
+                    >
+                      Otwórz PDF
+                    </AuthMediaPdfLink>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="patient-pdf-list__delete"
+                      loading={pdfDeletingId === doc.id}
+                      onClick={() => void deletePdf(doc.id)}
+                    >
+                      Usuń
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>

@@ -172,6 +172,13 @@
   color: var(--color-muted);
 }
 
+.patient-pdf-list__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
 .patient-pdf-list__link {
   flex-shrink: 0;
   font-size: var(--text-xs);
@@ -182,6 +189,10 @@
 
 .patient-pdf-list__link:hover {
   text-decoration: underline;
+}
+
+.patient-pdf-list__delete {
+  color: var(--color-danger, #b91c1c);
 }
 
 @media (max-width: 1024px) {

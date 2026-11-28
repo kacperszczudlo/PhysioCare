@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react'
 
-import { API_BASE_URL } from '@/api/client'
+import { API_BASE_URL, refreshAccessToken } from '@/api/client'
 import { tokenStorage } from '@/api/tokenStorage'
 import { rewriteLocalhostToLan } from '@/lib/lanHost'
 import { resolveMediaUrl } from '@/lib/mediaUrl'
@@ -68,6 +68,46 @@ function filenameFromPath(path: string, fallback: string): string {
   return fallback
 }
 
+async function downloadAuthenticatedFile(
+  path: string,
+  filenameHint = 'document.pdf',
+): Promise<{ uri: string } | { uri: null; status?: number; error?: string }> {
+  const access = await tokenStorage.getAccess()
+  if (!access) {
+    return { uri: null, status: 401, error: 'Brak aktywnej sesji.' }
+  }
+
+  const url = mediaAbsoluteUrl(path)
+  const FileSystem = await import('expo-file-system/legacy')
+  const cacheDir = FileSystem.cacheDirectory
+  if (!cacheDir) {
+    return { uri: null, error: 'Brak dostępu do pamięci podręcznej.' }
+  }
+  const safeName = filenameFromPath(path, filenameHint).replace(/[^a-zA-Z0-9._-]/g, '_')
+  const target = `${cacheDir}${Date.now()}-${safeName}`
+
+  let result = await FileSystem.downloadAsync(url, target, {
+    headers: { Authorization: `Bearer ${access}` },
+  })
+
+  if (result.status === 401) {
+    const refreshed = await refreshAccessToken()
+    if (refreshed) {
+      const nextAccess = await tokenStorage.getAccess()
+      if (nextAccess) {
+        result = await FileSystem.downloadAsync(url, target, {
+          headers: { Authorization: `Bearer ${nextAccess}` },
+        })
+      }
+    }
+  }
+
+  if (result.status !== 200) {
+    return { uri: null, status: result.status }
+  }
+  return { uri: result.uri }
+}
+
 /**
  * Pobiera chroniony plik ze stosowaniem tokenu JWT i zapisuje go w pamięci podręcznej urządzenia (cache), zwracając lokalny URI file://.
  * Zalecane rozwiązanie dla komponentu React Native Image, który nie zawsze poprawnie przekazuje nagłówki HTTP na poziomie natywnym.
@@ -83,29 +123,8 @@ export async function downloadAuthenticatedMediaToCache(
   if (!path) {
     return null
   }
-
-  const access = await tokenStorage.getAccess()
-  if (!access) {
-    return null
-  }
-
-  const url = mediaAbsoluteUrl(path)
-  const FileSystem = await import('expo-file-system/legacy')
-  const cacheDir = FileSystem.cacheDirectory
-  if (!cacheDir) {
-    return null
-  }
-  const safeName = filenameFromPath(path, filenameHint).replace(/[^a-zA-Z0-9._-]/g, '_')
-  const target = `${cacheDir}${Date.now()}-${safeName}`
-
-  const result = await FileSystem.downloadAsync(url, target, {
-    headers: { Authorization: `Bearer ${access}` },
-  })
-
-  if (result.status !== 200) {
-    return null
-  }
-  return result.uri
+  const res = await downloadAuthenticatedFile(path, filenameHint)
+  return res.uri
 }
 
 /**
@@ -120,10 +139,21 @@ export async function openAuthenticatedPdf(
   }
 
   try {
-    const localUri = await downloadAuthenticatedMediaToCache(path, filenameHint)
-    if (!localUri) {
-      return { ok: false, reason: 'Nie udało się pobrać pliku PDF.' }
+    const downloaded = await downloadAuthenticatedFile(path, filenameHint)
+    if (downloaded.uri === null) {
+      if (downloaded.error) {
+        return { ok: false, reason: downloaded.error }
+      }
+      if (downloaded.status === 404) {
+        return { ok: false, reason: 'Plik PDF nie jest już dostępny na serwerze (404).' }
+      }
+      if (downloaded.status === 401) {
+        return { ok: false, reason: 'Sesja wygasła. Zaloguj się ponownie.' }
+      }
+      const statusSuffix = downloaded.status ? ` (HTTP ${downloaded.status})` : ''
+      return { ok: false, reason: `Nie udało się pobrać pliku PDF${statusSuffix}.` }
     }
+    const localUri = downloaded.uri
 
     const Sharing = await import('expo-sharing')
     if (await Sharing.isAvailableAsync()) {
