@@ -14,6 +14,7 @@ import { ErrorBanner, LoadingBlock } from '@/components/AsyncState'
 import { MobileVisitDetailSkeleton } from '@/components/skeletons/MobileSkeletons'
 import { Button } from '@/components/Button'
 import { DateTimePickerField } from '@/components/DateTimePickerField'
+import { confirmAction } from '@/utils/confirmAction'
 import { Field } from '@/components/Field'
 import { KeyboardAwareForm } from '@/components/KeyboardAwareForm'
 import { SectionCard } from '@/components/ScreenHeader'
@@ -117,40 +118,36 @@ export default function VisitDetailScreen() {
     }
   }
 
+  async function performCancel() {
+    if (!visit) {
+      return
+    }
+    const pending = visit.status === 'PENDING_APPROVAL'
+    setBusy(true)
+    try {
+      const updated = await patientApi.cancelVisit(visit.id, cancelReason.trim())
+      setVisit(updated)
+      toast.warning(pending ? 'Zgłoszenie zostało wycofane.' : 'Wizyta została odwołana.')
+    } catch (err) {
+      const msg = getErrorMessage(
+        err,
+        pending ? 'Nie udało się wycofać zgłoszenia.' : 'Nie udało się odwołać wizyty.',
+      )
+      toast.error(msg)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   function confirmCancel() {
     const pending = visit?.status === 'PENDING_APPROVAL'
-    Alert.alert(
-      pending ? 'Wycofać zgłoszenie?' : 'Odwołać wizytę?',
-      'Tej operacji nie można cofnąć z poziomu aplikacji.',
-      [
-        { text: 'Anuluj', style: 'cancel' },
-        {
-          text: pending ? 'Wycofaj' : 'Odwołaj',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              if (!visit) {
-                return
-              }
-              setBusy(true)
-              try {
-                const updated = await patientApi.cancelVisit(visit.id, cancelReason.trim())
-                setVisit(updated)
-                toast.warning(pending ? 'Zgłoszenie zostało wycofane.' : 'Wizyta została odwołana.')
-              } catch (err) {
-                const msg = getErrorMessage(
-                  err,
-                  pending ? 'Nie udało się wycofać zgłoszenia.' : 'Nie udało się odwołać wizyty.',
-                )
-                toast.error(msg)
-              } finally {
-                setBusy(false)
-              }
-            })()
-          },
-        },
-      ],
-    )
+    confirmAction({
+      title: pending ? 'Wycofać zgłoszenie?' : 'Odwołać wizytę?',
+      message: 'Tej operacji nie można cofnąć z poziomu aplikacji.',
+      confirmLabel: pending ? 'Wycofaj' : 'Odwołaj',
+      destructive: true,
+      onConfirm: performCancel,
+    })
   }
 
   if (loading) {
@@ -187,22 +184,22 @@ export default function VisitDetailScreen() {
 
   async function handleDeleteReview() {
     if (!visit?.review?.id) return
-    Alert.alert('Usunąć opinię?', 'Czy na pewno chcesz usunąć swoją opinię dla tej wizyty?', [
-      { text: 'Anuluj', style: 'cancel' },
-      {
-        text: 'Usuń',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await patientApi.deleteReview(visit.review!.id)
-            toast.success('Opinia usunięta')
-            void load()
-          } catch (err) {
-            toast.error('Błąd usuwania', getErrorMessage(err, 'Nie udało się usunąć opinii.'))
-          }
-        },
+    const reviewId = visit.review.id
+    confirmAction({
+      title: 'Usunąć opinię?',
+      message: 'Czy na pewno chcesz usunąć swoją opinię dla tej wizyty?',
+      confirmLabel: 'Usuń',
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await patientApi.deleteReview(reviewId)
+          toast.success('Opinia usunięta')
+          void load()
+        } catch (err) {
+          toast.error('Błąd usuwania', getErrorMessage(err, 'Nie udało się usunąć opinii.'))
+        }
       },
-    ])
+    })
   }
 
   return (
