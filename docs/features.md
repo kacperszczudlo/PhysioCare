@@ -158,25 +158,12 @@ Dedykowana przestrzeń dla pacjentów logujących się przez przeglądarkę:
 ### 3.2. Aplikacja Mobilna Pacjenta (React Native / Expo)
 Aplikacja pacjenta na smartfony (poniżej zestawienie wszystkich ekranów w układzie kompaktowym):
 
-| Pulpit główny i realizacja zaleceń | Instruktaż wideo ćwiczenia |
+| Widok | Widok |
 | :---: | :---: |
-| <img src="screenshots/tc010_mobile_home.png" width="240" alt="Pulpit Mobilny Pacjenta" /> | <img src="screenshots/tc010_mobile_exercise_video.png" width="240" alt="Odtwarzacz Wideo Mobilny" /> |
-| **Pulpit (`/(tabs)`):** najbliższa wizyta, wskaźnik compliance oraz lista ćwiczeń na dziś z szybkim oznaczaniem wykonania. | **Szczegóły ćwiczenia (`/exercise/:id`):** wideo instruktażowe, dawkowanie, instrukcja wykonania oraz oznaczanie realizacji. |
-
-| Terminarz wizyt | Umawianie nowej wizyty |
-| :---: | :---: |
-| <img src="screenshots/tc010_mobile_visits.png" width="240" alt="Wizyty Mobilne" /> | <img src="screenshots/tc010_mobile_visit_request.png" width="240" alt="Umawianie Wizyty Mobilne" /> |
-| **Wizyty (`/(tabs)/visits`):** zakładki *Nadchodzące* i *Archiwum*, zmiana terminu, wycofanie zgłoszenia oraz wystawianie opinii po wizycie. | **Rezerwacja (`/visit/request`):** wybór specjalisty, usługi z cennika, podgląd godzin dostępności z grafiku oraz wybór terminu. |
-
-| Dokumentacja medyczna pacjenta | Zespół fizjoterapeutów |
-| :---: | :---: |
-| <img src="screenshots/tc010_mobile_documents.png" width="240" alt="Dokumentacja Medyczna Mobilna" /> | <img src="screenshots/tc010_mobile_therapists.png" width="240" alt="Zespół Fizjoterapeutów Mobilny" /> |
-| **Dokumentacja (`/(tabs)/documents`):** historia epizodów leczenia, zestawienie ćwiczeń, *Recepta na Ruch*, wyroby e-ZWM oraz pliki PDF. | **Specjaliści (`/(tabs)/therapists`):** lista powiązanych terapeutów (N:M), wyszukiwarka kliniki, dodawanie i odpinanie specjalistów. |
-
-| Profil pacjenta | Ustawienia, zgody RODO i eksport danych |
-| :---: | :---: |
-| <img src="screenshots/tc010_mobile_profile.png" width="240" alt="Profil Pacjenta Mobilny" /> | <img src="screenshots/tc010_mobile_settings.png" width="240" alt="Ustawienia i RODO Mobilne" /> |
-| **Profil (`/(tabs)/profile`):** edycja danych kontaktowych, PESEL oraz awatara pacjenta. | **Ustawienia (`/(tabs)/settings`):** preferencje powiadomień push, zgody RODO, eksport danych (Art. 15 RODO), zmiana hasła i wniosek o usunięcie konta. |
+| <img src="screenshots/tc010_mobile_home.png" width="240" alt="Pulpit Mobilny Pacjenta" /><br/><br/>**Pulpit główny (`/(tabs)`):** najbliższa wizyta, wskaźnik compliance oraz lista ćwiczeń na dziś z szybkim oznaczaniem wykonania. | <img src="screenshots/tc010_mobile_exercise_video.png" width="240" alt="Odtwarzacz Wideo Mobilny" /><br/><br/>**Instruktaż wideo (`/exercise/:id`):** wideo instruktażowe, dawkowanie, instrukcja wykonania oraz oznaczanie realizacji. |
+| <img src="screenshots/tc010_mobile_visits.png" width="240" alt="Wizyty Mobilne" /><br/><br/>**Terminarz wizyt (`/(tabs)/visits`):** zakładki *Nadchodzące* i *Archiwum*, zmiana terminu, wycofanie zgłoszenia oraz wystawianie opinii po wizycie. | <img src="screenshots/tc010_mobile_visit_request.png" width="240" alt="Umawianie Wizyty Mobilne" /><br/><br/>**Umawianie wizyty (`/visit/request`):** wybór specjalisty, usługi z cennika, podgląd godzin dostępności z grafiku oraz wybór terminu. |
+| <img src="screenshots/tc010_mobile_documents.png" width="240" alt="Dokumentacja Medyczna Mobilna" /><br/><br/>**Dokumentacja medyczna (`/(tabs)/documents`):** historia epizodów leczenia, zestawienie ćwiczeń, *Recepta na Ruch*, wyroby e-ZWM oraz pliki PDF. | <img src="screenshots/tc010_mobile_therapists.png" width="240" alt="Zespół Fizjoterapeutów Mobilny" /><br/><br/>**Zespół fizjoterapeutów (`/(tabs)/therapists`):** lista powiązanych terapeutów (N:M), wyszukiwarka kliniki, dodawanie i odpinanie specjalistów. |
+| <img src="screenshots/tc010_mobile_profile.png" width="240" alt="Profil Pacjenta Mobilny" /><br/><br/>**Profil pacjenta (`/(tabs)/profile`):** edycja danych kontaktowych, PESEL oraz awatara pacjenta. | <img src="screenshots/tc010_mobile_settings.png" width="240" alt="Ustawienia i RODO Mobilne" /><br/><br/>**Ustawienia i RODO (`/(tabs)/settings`):** preferencje powiadomień push, zgody RODO, eksport danych (Art. 15 RODO), zmiana hasła i wniosek o usunięcie konta. |
 
 ---
 
