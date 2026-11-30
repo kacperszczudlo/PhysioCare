@@ -99,13 +99,30 @@ async function saveJsonViaSaf(
 export async function sharePatientDataExport(
   payload: PatientDataExport,
 ): Promise<DataExportResult> {
+  const fileName = exportFileName(payload.exported_at)
+  const contents = JSON.stringify(payload, null, 2)
+
+  if (Platform.OS === 'web') {
+    if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') {
+      throw new Error('Eksport danych w przeglądarce nie jest obsługiwany.')
+    }
+    const blob = new Blob([contents], { type: 'application/json' })
+    const objectUrl = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = objectUrl
+    link.download = fileName
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(objectUrl)
+    return { delivered: true, mode: 'saved', uri: '', fileName }
+  }
+
   const cacheDir = FileSystem.cacheDirectory
   if (!cacheDir) {
     throw new Error('Brak katalogu cache — nie można zapisać eksportu.')
   }
 
-  const fileName = exportFileName(payload.exported_at)
-  const contents = JSON.stringify(payload, null, 2)
   const uri = `${cacheDir}${fileName}`
   await FileSystem.writeAsStringAsync(uri, contents, { encoding: 'utf8' })
 
