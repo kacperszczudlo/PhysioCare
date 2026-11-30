@@ -3,7 +3,7 @@
  * @description Ekran listy powiązanych fizjoterapeutów z możliwością ich wyszukiwania w bazie i dodawania do pacjenta.
  */
 
-import { useRouter } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import {
   ActivityIndicator,
@@ -24,6 +24,8 @@ import { Button } from '@/components/Button'
 import { ScreenHeader, SectionCard } from '@/components/ScreenHeader'
 import { TherapistAvatar } from '@/components/TherapistAvatar'
 import { useToast } from '@/components/ToastContext'
+import { formatQualificationLabel } from '@/lib/format'
+import { confirmAction } from '@/utils/confirmAction'
 import { colors, controlSize, radius, space, typography } from '@/theme/tokens'
 
 /** Obiekt opisujący fizjoterapeutę w katalogu/liście pacjenta. */
@@ -72,9 +74,11 @@ export default function TherapistsTabScreen() {
     }
   }, [])
 
-  useEffect(() => {
-    void loadMyTherapists()
-  }, [loadMyTherapists])
+  useFocusEffect(
+    useCallback(() => {
+      void loadMyTherapists()
+    }, [loadMyTherapists]),
+  )
 
   // Debounced live dynamic search (as user types)
   useEffect(() => {
@@ -119,6 +123,30 @@ export default function TherapistsTabScreen() {
     } finally {
       setLinkingId(null)
     }
+  }
+
+  const handleUnlinkTherapist = (therapist: Therapist) => {
+    confirmAction({
+      title: 'Odpiąć fizjoterapeutę?',
+      message: `Czy na pewno chcesz usunąć ${therapist.first_name} ${therapist.last_name} z listy Twoich specjalistów?`,
+      confirmLabel: 'Usuń',
+      destructive: true,
+      onConfirm: async () => {
+        setLinkingId(therapist.id)
+        try {
+          await api.delete(`/me/therapists/${therapist.id}/`)
+          setMyTherapists((prev) => prev.filter((t) => t.id !== therapist.id))
+          toast.info(
+            'Usunięto specjalistę',
+            `${therapist.first_name} ${therapist.last_name} został odpięty.`,
+          )
+        } catch (err) {
+          toast.error('Błąd', getErrorMessage(err, 'Nie udało się odpiąć fizjoterapeuty.'))
+        } finally {
+          setLinkingId(null)
+        }
+      },
+    })
   }
 
   const isLinked = (id: string) => myTherapists.some((t) => t.id === id)
@@ -269,13 +297,13 @@ export default function TherapistsTabScreen() {
         ) : null
       }
       renderItem={({ item }) => (
-        <Pressable
-          onPress={() => router.push(`/therapist/${item.id}`)}
-          accessibilityRole="button"
-          accessibilityLabel={`Fizjoterapeuta: ${item.first_name} ${item.last_name}${item.qualification_label ? `, ${item.qualification_label}` : ''}`}
-          accessibilityHint="Dotknij dwukrotnie, aby otworzyć szczegóły profilu"
-        >
-          <SectionCard style={styles.therapistCard}>
+        <SectionCard style={styles.therapistCard}>
+          <Pressable
+            onPress={() => router.push(`/therapist/${item.id}`)}
+            accessibilityRole="button"
+            accessibilityLabel={`Fizjoterapeuta: ${item.first_name} ${item.last_name}${item.qualification_label ? `, ${item.qualification_label}` : ''}`}
+            accessibilityHint="Dotknij dwukrotnie, aby otworzyć szczegóły profilu"
+          >
             <View style={styles.cardMainRow}>
               <TherapistAvatar
                 avatarUrl={item.avatar_url}
@@ -295,7 +323,9 @@ export default function TherapistsTabScreen() {
                   </View>
                 ) : null}
                 {item.qualification_label ? (
-                  <Text style={styles.therapistCardMeta}>{item.qualification_label}</Text>
+                  <Text style={styles.therapistCardMeta}>
+                    {formatQualificationLabel(item.qualification_label)}
+                  </Text>
                 ) : null}
                 {item.pwzf_number ? (
                   <Text style={styles.pwzfText}>PWZF: {item.pwzf_number}</Text>
@@ -315,8 +345,17 @@ export default function TherapistsTabScreen() {
                 {item.bio}
               </Text>
             ) : null}
-          </SectionCard>
-        </Pressable>
+          </Pressable>
+          <View style={styles.cardFooterActions}>
+            <Button
+              title="Usuń z moich"
+              variant="ghost"
+              loading={linkingId === item.id}
+              onPress={() => handleUnlinkTherapist(item)}
+              style={styles.linkButton}
+            />
+          </View>
+        </SectionCard>
       )}
     />
   )
@@ -422,6 +461,11 @@ const styles = StyleSheet.create({
   linkButton: {
     minHeight: 36,
     paddingHorizontal: space.md,
+  },
+  cardFooterActions: {
+    marginTop: space.sm,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
   },
   sectionHeaderRow: {
     flexDirection: 'row',

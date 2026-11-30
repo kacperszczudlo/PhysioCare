@@ -84,7 +84,7 @@ export function AdminReviewsPage() {
     <div className="admin-reviews-page">
       <PageHeader
         title="Moderacja Opinii Pacjentów"
-        description={`Łącznie ${count} recenzji w systemie. Monitoruj jakość obsługi i zarządzaj widocznością komentarzy.`}
+        description={`Łącznie ${count} ${count === 1 ? 'recenzja' : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 10 || count % 100 >= 20) ? 'recenzje' : 'recenzji'} w systemie. Monitoruj jakość obsługi i zarządzaj widocznością komentarzy.`}
       />
 
       {/* Pasek filtrów */}

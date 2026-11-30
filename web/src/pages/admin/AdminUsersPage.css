@@ -470,3 +470,8 @@
     grid-template-columns: 1fr;
   }
 }
+
+.admin-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}

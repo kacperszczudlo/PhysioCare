@@ -84,5 +84,6 @@ describe('AdminSchedulesPage Component', () => {
     expect(screen.getByText(/Rehabilitacja kręgosłupa/)).toBeInTheDocument()
     expect(screen.getByText('Zaplanowana')).toBeInTheDocument()
     expect(screen.getByText(/Gabinet 102/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Filtruj po statusie wizyty')).toBeInTheDocument()
   })
 })

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { adminApi } from '@/api/admin'
 import type { AdminDashboardStats } from '@/api/types'
@@ -14,6 +14,7 @@ import './AdminDashboardPage.css'
  * Prezentuje wskaźniki KPI: użytkowników, wizyty, jakość i aktywność platformy.
  */
 export function AdminDashboardPage() {
+  const navigate = useNavigate()
   const [stats, setStats] = useState<AdminDashboardStats | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -197,9 +198,11 @@ export function AdminDashboardPage() {
               oraz realizuj procedury RODO.
             </p>
           </div>
-          <Link to="/admin/users" className="admin-action-card__btn">
-            <Button variant="primary">Otwórz listę użytkowników</Button>
-          </Link>
+          <div className="admin-action-card__btn">
+            <Button variant="primary" onClick={() => navigate('/admin/users')}>
+              Otwórz listę użytkowników
+            </Button>
+          </div>
         </div>
 
         <div className="admin-action-card">
@@ -214,12 +217,12 @@ export function AdminDashboardPage() {
             </p>
           </div>
           <div className="admin-action-card__btn-group">
-            <Link to="/admin/schedules">
-              <Button variant="secondary">Zbiorczy grafik</Button>
-            </Link>
-            <Link to="/admin/therapists">
-              <Button variant="primary">Zespół personelu</Button>
-            </Link>
+            <Button variant="secondary" onClick={() => navigate('/admin/schedules')}>
+              Zbiorczy grafik
+            </Button>
+            <Button variant="primary" onClick={() => navigate('/admin/therapists')}>
+              Zespół personelu
+            </Button>
           </div>
         </div>
       </div>

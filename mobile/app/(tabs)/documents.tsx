@@ -20,7 +20,7 @@ import { MobileDocumentsSkeleton } from '@/components/skeletons/MobileSkeletons'
 import { ScreenHeader } from '@/components/ScreenHeader'
 import { useToast } from '@/components/ToastContext'
 import { openAuthenticatedPdf } from '@/lib/authMedia'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatEpisodeStatus } from '@/lib/format'
 import { isDocumentRealtimeEvent, isDashboardRealtimeEvent } from '@/realtime/types'
 import { useRealtimeEvents } from '@/realtime/useRealtimeEvents'
 import { useSilentPoll } from '@/realtime/useSilentPoll'
@@ -311,7 +311,7 @@ function EpisodeCard({ episode }: { episode: TreatmentEpisode }) {
   return (
     <View style={styles.card}>
       <View style={styles.rowBetween}>
-        <Text style={styles.kind}>{episode.status_label}</Text>
+        <Text style={styles.kind}>{formatEpisodeStatus(episode.status_label)}</Text>
         <Text style={styles.date}>{formatDate(episode.started_at)}</Text>
       </View>
       {episode.icd10_code ? (
@@ -352,29 +352,27 @@ function ExercisePlanCard({
 }) {
   const doneCount = item.completions.filter((c) => c.done).length
   return (
-    <Pressable
-      onPress={onOpen}
-      style={styles.card}
-      accessibilityRole="button"
-      accessibilityLabel={item.exercise_title}
-    >
-      <View style={styles.rowBetween}>
-        <Text style={styles.kind}>Ćwiczenie</Text>
-        <Text style={styles.date}>
-          {formatDate(item.start_date)} - {formatDate(item.end_date)}
-        </Text>
-      </View>
-      <Text style={styles.title}>{item.exercise_title}</Text>
-      <Text style={styles.summary}>{item.dosage || 'Bez dawki'}</Text>
-      <Text style={styles.meta}>
-        Odhaczenia: {doneCount}
-        {item.completed_today ? ' · dziś zrobione' : ' · dziś do zrobienia'}
-      </Text>
+    <View style={styles.card}>
       <Pressable
-        onPress={(e) => {
-          e.stopPropagation?.()
-          onToggle()
-        }}
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={item.exercise_title}
+      >
+        <View style={styles.rowBetween}>
+          <Text style={styles.kind}>Ćwiczenie</Text>
+          <Text style={styles.date}>
+            {formatDate(item.start_date)} - {formatDate(item.end_date)}
+          </Text>
+        </View>
+        <Text style={styles.title}>{item.exercise_title}</Text>
+        <Text style={styles.summary}>{item.dosage || 'Bez dawki'}</Text>
+        <Text style={styles.meta}>
+          Odhaczenia: {doneCount}
+          {item.completed_today ? ' · dziś zrobione' : ' · dziś do zrobienia'}
+        </Text>
+      </Pressable>
+      <Pressable
+        onPress={onToggle}
         disabled={busy}
         style={[styles.pdfBtn, item.completed_today ? styles.toggleDone : null]}
         accessibilityRole="button"
@@ -384,7 +382,7 @@ function ExercisePlanCard({
           {item.completed_today ? 'Cofnij dzisiejsze' : 'Oznacz na dziś'}
         </Text>
       </Pressable>
-    </Pressable>
+    </View>
   )
 }
 

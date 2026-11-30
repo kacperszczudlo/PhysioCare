@@ -139,8 +139,7 @@ export function PatientsPage() {
           {/* Paginacja */}
           <div className="patients-pagination">
             <span className="patients-pagination__info">
-              Strona {page} z {Math.max(1, Math.ceil(count / PAGE_SIZE))} (łącznie {count}{' '}
-              {count === 1 ? 'pacjent' : 'pacjentów'})
+              {`Strona ${page} z ${Math.max(1, Math.ceil(count / PAGE_SIZE))} (łącznie ${count} ${count === 1 ? 'pacjent' : 'pacjentów'})`}
             </span>
             <div className="patients-pagination__controls">
               <Button

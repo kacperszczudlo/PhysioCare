@@ -47,7 +47,7 @@ export function PatientAssignments({ patientId, episodeId = null }: PatientAssig
     setLoading(true)
     setError(null)
     try {
-      const data = await exercisesApi.listAssignments(patientId, { active: true })
+      const data = await exercisesApi.listAssignments(patientId)
       setItems(data)
     } catch (err) {
       setError(getErrorMessage(err, 'Nie udało się pobrać zaleceń.'))
@@ -120,7 +120,7 @@ export function PatientAssignments({ patientId, episodeId = null }: PatientAssig
       <div className="patient-assignments__head">
         <div>
           <h2>Zalecenia ćwiczeń</h2>
-          <p>Aktywne zalecenia widoczne u pacjenta w aplikacji.</p>
+          <p>Aktywne i zaplanowane zalecenia widoczne u pacjenta w aplikacji.</p>
         </div>
         <div className="patient-assignments__head-actions">
           <Button type="button" size="sm" onClick={() => setAssignOpen(true)}>

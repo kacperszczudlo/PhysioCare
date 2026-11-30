@@ -78,6 +78,29 @@ async function downloadAuthenticatedFile(
   }
 
   const url = mediaAbsoluteUrl(path)
+  const { Platform } = await import('react-native')
+  if (Platform.OS === 'web') {
+    let response = await fetch(url, {
+      headers: { Authorization: `Bearer ${access}` },
+    })
+    if (response.status === 401) {
+      const refreshed = await refreshAccessToken()
+      if (refreshed) {
+        const nextAccess = await tokenStorage.getAccess()
+        if (nextAccess) {
+          response = await fetch(url, {
+            headers: { Authorization: `Bearer ${nextAccess}` },
+          })
+        }
+      }
+    }
+    if (!response.ok) {
+      return { uri: null, status: response.status }
+    }
+    const blob = await response.blob()
+    return { uri: URL.createObjectURL(blob) }
+  }
+
   const FileSystem = await import('expo-file-system/legacy')
   const cacheDir = FileSystem.cacheDirectory
   if (!cacheDir) {
@@ -155,6 +178,12 @@ export async function openAuthenticatedPdf(
     }
     const localUri = downloaded.uri
 
+    const { Linking, Platform } = await import('react-native')
+    if (Platform.OS === 'web' && typeof globalThis.open === 'function') {
+      globalThis.open(localUri, '_blank', 'noopener,noreferrer')
+      return { ok: true }
+    }
+
     const Sharing = await import('expo-sharing')
     if (await Sharing.isAvailableAsync()) {
       await Sharing.shareAsync(localUri, {
@@ -165,7 +194,6 @@ export async function openAuthenticatedPdf(
       return { ok: true }
     }
 
-    const { Linking } = await import('react-native')
     const supported = await Linking.canOpenURL(localUri)
     if (!supported) {
       return { ok: false, reason: 'Nie można otworzyć pliku PDF na tym urządzeniu.' }

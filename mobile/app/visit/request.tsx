@@ -61,6 +61,9 @@ export default function VisitRequestScreen() {
   const [therapyTypeId, setTherapyTypeId] = useState('')
   const [startAt, setStartAt] = useState(defaultStart)
   const [note, setNote] = useState('')
+  const [availableWindows, setAvailableWindows] = useState<{ start: string; end: string }[]>([])
+  const [holidayName, setHolidayName] = useState<string | null>(null)
+  const [slotsLoading, setSlotsLoading] = useState(false)
 
   const selectedType = useMemo(
     () => types.find((item) => item.id === therapyTypeId) ?? null,
@@ -76,6 +79,66 @@ export default function VisitRequestScreen() {
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), now.getDate())
   }, [])
+
+  const selectedDateKey = useMemo(() => {
+    const y = startAt.getFullYear()
+    const m = String(startAt.getMonth() + 1).padStart(2, '0')
+    const d = String(startAt.getDate()).padStart(2, '0')
+    return `${y}-${m}-${d}`
+  }, [startAt])
+
+  useEffect(() => {
+    if (!selectedTherapistId) {
+      setAvailableWindows([])
+      setHolidayName(null)
+      return
+    }
+    let cancelled = false
+    setSlotsLoading(true)
+    api
+      .get<{
+        results?: {
+          start_time?: string | null
+          end_time?: string | null
+          start_at?: string | null
+          end_at?: string | null
+        }[]
+        is_holiday?: boolean
+        holiday_name?: string | null
+      }>(`/therapists/${selectedTherapistId}/available-slots/?date=${selectedDateKey}`)
+      .then((res) => {
+        if (cancelled) return
+        setHolidayName(res.is_holiday ? (res.holiday_name ?? 'Dzień ustawowo wolny') : null)
+        const windows = (res.results ?? [])
+          .map((slot) => {
+            if (slot.start_time && slot.end_time) {
+              return { start: slot.start_time.slice(0, 5), end: slot.end_time.slice(0, 5) }
+            }
+            if (slot.start_at && slot.end_at) {
+              const s = new Date(slot.start_at)
+              const e = new Date(slot.end_at)
+              const fmt = (dt: Date) =>
+                `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`
+              return { start: fmt(s), end: fmt(e) }
+            }
+            return null
+          })
+          .filter((w): w is { start: string; end: string } => Boolean(w))
+        setAvailableWindows(windows)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAvailableWindows([])
+          setHolidayName(null)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setSlotsLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedTherapistId, selectedDateKey])
 
   // Load therapists list and initial therapy types
   useEffect(() => {
@@ -204,7 +267,7 @@ export default function VisitRequestScreen() {
       ) : (
         <KeyboardAwareForm style={styles.flex} contentContainerStyle={styles.content}>
           <Text style={styles.lead}>
-            Wybierz specjalistę, rodzaj usługi i proponowany termin. Fizjoterapeuta potwiedzi lub
+            Wybierz specjalistę, rodzaj usługi i proponowany termin. Fizjoterapeuta potwierdzi lub
             zaproponuje inny czas.
           </Text>
 
@@ -329,6 +392,20 @@ export default function VisitRequestScreen() {
                       : undefined
                   }
                 />
+                {slotsLoading ? (
+                  <Text style={styles.muted}>Sprawdzanie godzin przyjęć terapeuty...</Text>
+                ) : holidayName ? (
+                  <Text style={styles.muted}>
+                    Uwaga: {holidayName} — terapeuta może być niedostępny.
+                  </Text>
+                ) : availableWindows.length > 0 ? (
+                  <Text style={styles.muted}>
+                    Dostępność w tym dniu:{' '}
+                    {availableWindows.map((w) => `${w.start}–${w.end}`).join(', ')}
+                  </Text>
+                ) : (
+                  <Text style={styles.muted}>Brak zdefiniowanych godzin przyjęć w tym dniu.</Text>
+                )}
               </SectionCard>
 
               <SectionCard>
@@ -352,7 +429,12 @@ export default function VisitRequestScreen() {
             </>
           ) : null}
 
-          <Button title="Anuluj" variant="ghost" onPress={() => router.back()} disabled={busy} />
+          <Button
+            title="Anuluj"
+            variant="ghost"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+            disabled={busy}
+          />
         </KeyboardAwareForm>
       )}
     </>

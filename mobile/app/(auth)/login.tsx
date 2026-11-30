@@ -5,11 +5,12 @@
 
 import { Link, useLocalSearchParams, useRouter, type Href } from 'expo-router'
 import { useRef, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Platform, StyleSheet, Text, View } from 'react-native'
 import Recaptcha, { type RecaptchaRef } from 'react-native-recaptcha-that-works'
 
 import { ApiError, getErrorMessage } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
+import { shouldUseNativeRecaptchaModal } from '@/auth/recaptchaHelper'
 import { setGoogleRegistrationDraft } from '@/auth/googleRegistrationDraft'
 import { GoogleSignInButton, isGoogleSignInConfigured } from '@/auth/googleSignIn'
 import { parseGoogleIdTokenClaims } from '@/auth/parseGoogleIdToken'
@@ -77,7 +78,11 @@ export default function LoginScreen() {
       setError('Podaj hasło.')
       return
     }
-    if (!recaptchaSiteKey) {
+    if (Platform.OS === 'web') {
+      void completeLogin('')
+      return
+    }
+    if (!shouldUseNativeRecaptchaModal(Platform.OS, recaptchaSiteKey)) {
       setError('Logowanie CAPTCHA nie jest skonfigurowane. Skontaktuj się z administratorem.')
       return
     }
@@ -174,18 +179,20 @@ export default function LoginScreen() {
           disabled={!email.trim() || !password}
           onPress={onSubmit}
         />
-        <Recaptcha
-          ref={recaptchaRef}
-          siteKey={recaptchaSiteKey}
-          baseUrl={process.env.EXPO_PUBLIC_RECAPTCHA_BASE_URL ?? 'http://localhost'}
-          size="normal"
-          lang="pl"
-          onVerify={(token) => void completeLogin(token)}
-          onExpire={() => setError('Weryfikacja CAPTCHA wygasła. Spróbuj ponownie.')}
-          onError={() => {
-            setError('Nie udało się zweryfikować CAPTCHA. Spróbuj ponownie.')
-          }}
-        />
+        {Platform.OS !== 'web' ? (
+          <Recaptcha
+            ref={recaptchaRef}
+            siteKey={recaptchaSiteKey}
+            baseUrl={process.env.EXPO_PUBLIC_RECAPTCHA_BASE_URL ?? 'http://localhost'}
+            size="normal"
+            lang="pl"
+            onVerify={(token) => void completeLogin(token)}
+            onExpire={() => setError('Weryfikacja CAPTCHA wygasła. Spróbuj ponownie.')}
+            onError={() => {
+              setError('Nie udało się zweryfikować CAPTCHA. Spróbuj ponownie.')
+            }}
+          />
+        ) : null}
 
         {isGoogleSignInConfigured ? (
           <GoogleSignInButton

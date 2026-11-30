@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -205,6 +206,15 @@ function WheelColumn({
   const [activeIndex, setActiveIndex] = useState(selectedIndex)
   const isUserInteracting = useRef(false)
   const lastEmittedIndex = useRef<number | null>(null)
+  const webScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (webScrollTimerRef.current) {
+        clearTimeout(webScrollTimerRef.current)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     setActiveIndex(selectedIndex)
@@ -238,6 +248,15 @@ function WheelColumn({
     const next = indexFromOffset(offsetY, items.length)
     if (next !== activeIndex) {
       setActiveIndex(next)
+    }
+    if (Platform.OS === 'web') {
+      if (webScrollTimerRef.current) {
+        clearTimeout(webScrollTimerRef.current)
+      }
+      webScrollTimerRef.current = setTimeout(() => {
+        isUserInteracting.current = false
+        handleScrollCommit(offsetY)
+      }, 100)
     }
   }
 

@@ -53,3 +53,14 @@
     animation: none;
   }
 }
+
+/* Hide Google reCAPTCHA v3 badge on authenticated pages and prevent it from overlaying form inputs */
+body:not(.recaptcha-active) .grecaptcha-badge {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+.grecaptcha-badge {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}

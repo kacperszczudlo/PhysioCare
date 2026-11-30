@@ -37,11 +37,35 @@ function hexToBytes(hex: string): Uint8Array {
   return bytes
 }
 
+async function readKeyItem(alias: string): Promise<string | null> {
+  if (Platform.OS === 'web') {
+    try {
+      return globalThis.localStorage?.getItem(alias) ?? memoryStore.get(alias) ?? null
+    } catch {
+      return memoryStore.get(alias) ?? null
+    }
+  }
+  return SecureStore.getItemAsync(alias)
+}
+
+async function writeKeyItem(alias: string, value: string): Promise<void> {
+  if (Platform.OS === 'web') {
+    memoryStore.set(alias, value)
+    try {
+      globalThis.localStorage?.setItem(alias, value)
+    } catch {
+      // Ignore storage quota / private mode errors
+    }
+    return
+  }
+  await SecureStore.setItemAsync(alias, value)
+}
+
 async function getOrCreateKeyString(): Promise<string> {
   if (inMemoryRawKey) {
     return inMemoryRawKey
   }
-  let key = await SecureStore.getItemAsync(STORAGE_KEY_ALIAS)
+  let key = await readKeyItem(STORAGE_KEY_ALIAS)
   if (!key) {
     if (!globalThis.crypto?.getRandomValues) {
       throw new Error('Bezpieczne generowanie klucza cache offline jest niedostępne.')
@@ -49,7 +73,7 @@ async function getOrCreateKeyString(): Promise<string> {
     const rawBytes = new Uint8Array(32)
     globalThis.crypto.getRandomValues(rawBytes)
     key = bytesToHex(rawBytes)
-    await SecureStore.setItemAsync(STORAGE_KEY_ALIAS, key)
+    await writeKeyItem(STORAGE_KEY_ALIAS, key)
   }
   inMemoryRawKey = key
   return key

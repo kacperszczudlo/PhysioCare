@@ -9,6 +9,7 @@ from datetime import datetime, time, timedelta
 from uuid import UUID
 
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.db.models import Avg, Count, Q, QuerySet
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -29,6 +30,7 @@ from exercises.models import Exercise, ExerciseAssignment
 from privacy.account_deletion import anonymize_user_for_deletion
 from privacy.models import AccountDeletionRequest, Consent
 from reviews.models import Review
+from reviews.services import refresh_therapist_rating
 from scheduling.models import TherapistAvailabilitySlot, Visit, VisitStatus
 from therapists.models import TherapistProfile
 
@@ -456,8 +458,10 @@ class AdminReviewVisibilityToggleView(APIView):
         serializer.is_valid(raise_exception=True)
 
         new_visible = serializer.validated_data['is_visible']
-        review.is_visible = new_visible
-        review.save(update_fields=['is_visible'])
+        with transaction.atomic():
+            review.is_visible = new_visible
+            review.save(update_fields=['is_visible'])
+            refresh_therapist_rating(review.therapist)
 
         logger.info(
             'Administrator %s zmienił widoczność recenzji %s na %s.',
