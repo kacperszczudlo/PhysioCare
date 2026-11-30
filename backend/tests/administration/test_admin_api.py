@@ -642,5 +642,47 @@ class TestAdminSecurityHardening:
         rate_limited_res = api_client.post(f'/api/v1/admin/users/{patient.user.id}/reset-password/')
         assert rate_limited_res.status_code == status.HTTP_429_TOO_MANY_REQUESTS
 
+    def test_admin_review_visibility_toggle_recalculates_therapist_rating_regression(
+        self,
+        api_client: APIClient,
+        admin_user: User,
+        patient: PatientProfile,
+        therapist: TherapistProfile,
+    ) -> None:
+        """Regresja: zmiana widoczności opinii przez admina musi przeliczyć rating_avg i rating_count terapeuty."""
+        from reviews.services import review_create_service
+
+        review = review_create_service(
+            patient=patient,
+            therapist=therapist,
+            rating=5,
+            comment='Świetna wizyta',
+            is_visible=True,
+        )
+        therapist.refresh_from_db()
+        assert float(therapist.rating_avg) == 5.0
+        assert therapist.rating_count == 1
+
+        api_client.force_authenticate(user=admin_user)
+        hide_res = api_client.patch(
+            f'/api/v1/admin/reviews/{review.id}/visibility/',
+            {'is_visible': False},
+            format='json',
+        )
+        assert hide_res.status_code == status.HTTP_200_OK
+        therapist.refresh_from_db()
+        assert float(therapist.rating_avg) == 0.0
+        assert therapist.rating_count == 0
+
+        show_res = api_client.patch(
+            f'/api/v1/admin/reviews/{review.id}/visibility/',
+            {'is_visible': True},
+            format='json',
+        )
+        assert show_res.status_code == status.HTTP_200_OK
+        therapist.refresh_from_db()
+        assert float(therapist.rating_avg) == 5.0
+        assert therapist.rating_count == 1
+
 
 
