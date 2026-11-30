@@ -4,7 +4,14 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { visitStatusLabel, consentLabel, isRequiredConsent, formatTimeRange } from '../lib/format'
+import {
+  visitStatusLabel,
+  consentLabel,
+  isRequiredConsent,
+  formatTimeRange,
+  formatQualificationLabel,
+  formatEpisodeStatus,
+} from '../lib/format'
 
 describe('format (Mobile)', () => {
   it('tłumaczy kody statusu wizyty na czytelne polskie etykiety', () => {
@@ -40,5 +47,12 @@ describe('format (Mobile)', () => {
 
     // Assert
     expect(formatted).toContain('-')
+  })
+
+  it('tłumaczy surowe kody kwalifikacji i statusów epizodu na język polski', () => {
+    expect(formatQualificationLabel('SPECIALIST')).toBe('Specjalista fizjoterapii')
+    expect(formatQualificationLabel('MAGISTER')).toBe('Magister fizjoterapii')
+    expect(formatEpisodeStatus('ACTIVE')).toBe('W trakcie')
+    expect(formatEpisodeStatus('COMPLETED')).toBe('Zakończony')
   })
 })

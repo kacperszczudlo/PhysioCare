@@ -269,7 +269,7 @@ export default function VisitRequestScreen() {
       ) : (
         <KeyboardAwareForm style={styles.flex} contentContainerStyle={styles.content}>
           <Text style={styles.lead}>
-            Wybierz specjalistę, rodzaj usługi i proponowany termin. Fizjoterapeuta potwiedzi lub
+            Wybierz specjalistę, rodzaj usługi i proponowany termin. Fizjoterapeuta potwierdzi lub
             zaproponuje inny czas.
           </Text>
 

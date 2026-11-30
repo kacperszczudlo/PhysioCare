@@ -149,3 +149,41 @@ export const DEFAULT_NOTIFICATION_PREFS: Record<string, string> = {
   exercise_reminder: 'Przypomnienia o ćwiczeniach',
   new_document: 'Nowe dokumenty',
 }
+
+/**
+ * Tłumaczy surowy kod poziomu kwalifikacji fizjoterapeuty na czytelną etykietę po polsku.
+ */
+export function formatQualificationLabel(value: string | null | undefined): string {
+  if (!value) return ''
+  switch (value.trim().toUpperCase()) {
+    case 'SPECIALIST':
+      return 'Specjalista fizjoterapii'
+    case 'MAGISTER':
+    case 'MASTER':
+      return 'Magister fizjoterapii'
+    case 'BACHELOR':
+      return 'Licencjat fizjoterapii'
+    case 'TECHNICIAN':
+      return 'Technik fizjoterapii'
+    default:
+      return value
+  }
+}
+
+/**
+ * Tłumaczy surowy kod statusu epizodu leczenia na czytelną etykietę po polsku.
+ */
+export function formatEpisodeStatus(value: string | null | undefined): string {
+  if (!value) return ''
+  switch (value.trim().toUpperCase()) {
+    case 'ACTIVE':
+    case 'IN_PROGRESS':
+      return 'W trakcie'
+    case 'COMPLETED':
+      return 'Zakończony'
+    case 'PAUSED':
+      return 'Wstrzymany'
+    default:
+      return value
+  }
+}

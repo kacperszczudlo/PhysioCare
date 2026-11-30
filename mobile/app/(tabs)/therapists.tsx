@@ -24,6 +24,7 @@ import { Button } from '@/components/Button'
 import { ScreenHeader, SectionCard } from '@/components/ScreenHeader'
 import { TherapistAvatar } from '@/components/TherapistAvatar'
 import { useToast } from '@/components/ToastContext'
+import { formatQualificationLabel } from '@/lib/format'
 import { confirmAction } from '@/utils/confirmAction'
 import { colors, controlSize, radius, space, typography } from '@/theme/tokens'
 
@@ -322,7 +323,9 @@ export default function TherapistsTabScreen() {
                   </View>
                 ) : null}
                 {item.qualification_label ? (
-                  <Text style={styles.therapistCardMeta}>{item.qualification_label}</Text>
+                  <Text style={styles.therapistCardMeta}>
+                    {formatQualificationLabel(item.qualification_label)}
+                  </Text>
                 ) : null}
                 {item.pwzf_number ? (
                   <Text style={styles.pwzfText}>PWZF: {item.pwzf_number}</Text>
