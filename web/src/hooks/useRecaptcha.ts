@@ -26,20 +26,25 @@ export function useRecaptcha() {
   const scriptFailedRef = useRef(false)
 
   useEffect(() => {
-    if (!SITE_KEY) return
-
-    const scriptId = 'google-recaptcha-script'
-    if (document.getElementById(scriptId)) return
-
-    scriptFailedRef.current = false
-    const script = document.createElement('script')
-    script.id = scriptId
-    script.src = `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(SITE_KEY)}`
-    script.async = true
-    script.onerror = () => {
-      scriptFailedRef.current = true
+    document.body.classList.add('recaptcha-active')
+    if (SITE_KEY) {
+      const scriptId = 'google-recaptcha-script'
+      if (!document.getElementById(scriptId)) {
+        scriptFailedRef.current = false
+        const script = document.createElement('script')
+        script.id = scriptId
+        script.src = `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(SITE_KEY)}`
+        script.async = true
+        script.onerror = () => {
+          scriptFailedRef.current = true
+        }
+        document.head.appendChild(script)
+      }
     }
-    document.head.appendChild(script)
+
+    return () => {
+      document.body.classList.remove('recaptcha-active')
+    }
   }, [])
 
   /**
