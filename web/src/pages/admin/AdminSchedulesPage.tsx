@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Select'
 import { useToast } from '@/components/ui/ToastContext'
+import './AdminUsersPage.css'
 import './AdminSchedulesPage.css'
 /**
  * Zbiorczy widok harmonogramów wizyt i slotów dostępności personelu medycznego.

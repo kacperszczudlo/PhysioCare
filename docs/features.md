@@ -113,6 +113,16 @@ Diagnostyka dolegliwości bólowych i lokalizacja struktur anatomicznych:
 
 ---
 
+### 2.5a. Kompetencje kliniczne, e-ZWM i Recepta na Ruch (`/patients/:id`)
+Moduł zleceń klinicznych dostosowany automatycznie do poziomu wykształcenia (PWZFz / u.o.z.f.):
+* **Wyroby medyczne (model e-ZWM):** wystawianie zleceń na wyroby medyczne z kodem grupy, stroną ciała, ilością, kodem ICD-10 oraz opcjonalnym 4-cyfrowym kodem odbioru z NFZ.
+* **Recepta na Ruch:** generowanie zaleceń aktywności fizycznej z potwierdzeniem gotowości pacjenta.
+* **Kierowanie pośrednie i odmowy:** dokumentowanie opinii diagnostycznych oraz odmów wykonania zlecenia lekarskiego.
+
+![Kompetencje Kliniczne i e-ZWM](screenshots/screen_3_3_web_medical_devices.png)
+
+---
+
 ### 2.6. Katalog ćwiczeń rehabilitacyjnych z wideo (`/exercises`)
 Baza wiedzy i instruktaży multimedialnych:
 * **Odtwarzacz instruktażowy wideo:** wbudowany player HTML5 prezentujący prawidłowy wzorzec ruchowy ćwiczenia (np. *Rotacja barków w staniu*).
@@ -146,42 +156,27 @@ Dedykowana przestrzeń dla pacjentów logujących się przez przeglądarkę:
 ---
 
 ### 3.2. Aplikacja Mobilna Pacjenta (React Native / Expo)
-Natywna aplikacja na smartfony (zrzuty wykonane bezpośrednio w środowisku emulatora Pixel 8 z systemem Android):
+Aplikacja pacjenta na smartfony (poniżej zestawienie wszystkich ekranów w układzie kompaktowym):
 
-#### 3.2.1. Pulpit główny i realizacja zaleceń
-* **Postęp planu rehabilitacji:** wskaźnik compliance, liczba wykonanych sesji oraz bezpośrednia lista ćwiczeń na bieżący dzień.
-* **Szybkie oznaczenie wykonania:** możliwość raportowania zakończenia serii i subiektywnej oceny trudności.
+| Pulpit główny i realizacja zaleceń | Instruktaż wideo ćwiczenia |
+| :---: | :---: |
+| <img src="screenshots/tc010_mobile_home.png" width="240" alt="Pulpit Mobilny Pacjenta" /> | <img src="screenshots/tc010_mobile_exercise_video.png" width="240" alt="Odtwarzacz Wideo Mobilny" /> |
+| **Pulpit (`/(tabs)`):** najbliższa wizyta, wskaźnik compliance oraz lista ćwiczeń na dziś z szybkim oznaczaniem wykonania. | **Szczegóły ćwiczenia (`/exercise/:id`):** wideo instruktażowe, dawkowanie, instrukcja wykonania oraz oznaczanie realizacji. |
 
-![Pulpit Mobilny Pacjenta](screenshots/tc010_mobile_home.png)
+| Terminarz wizyt | Umawianie nowej wizyty |
+| :---: | :---: |
+| <img src="screenshots/tc010_mobile_visits.png" width="240" alt="Wizyty Mobilne" /> | <img src="screenshots/tc010_mobile_visit_request.png" width="240" alt="Umawianie Wizyty Mobilne" /> |
+| **Wizyty (`/(tabs)/visits`):** zakładki *Nadchodzące* i *Archiwum*, zmiana terminu, wycofanie zgłoszenia oraz wystawianie opinii po wizycie. | **Rezerwacja (`/visit/request`):** wybór specjalisty, usługi z cennika, podgląd godzin dostępności z grafiku oraz wybór terminu. |
 
-#### 3.2.2. Instruktaż wideo ćwiczenia
-* **Natywny odtwarzacz wideo:** odtwarzanie pełnego instruktażu ruchowego wideo (np. *Rotacja barków w staniu*) z kontrolkami pauzy, przewijania i pełnego ekranu.
-* **Wskazówki wykonawcze:** liczba serii, powtórzeń, czas odpoczynku oraz opis techniki oddychania i stabilizacji.
+| Dokumentacja medyczna pacjenta | Zespół fizjoterapeutów |
+| :---: | :---: |
+| <img src="screenshots/tc010_mobile_documents.png" width="240" alt="Dokumentacja Medyczna Mobilna" /> | <img src="screenshots/tc010_mobile_therapists.png" width="240" alt="Zespół Fizjoterapeutów Mobilny" /> |
+| **Dokumentacja (`/(tabs)/documents`):** historia epizodów leczenia, zestawienie ćwiczeń, *Recepta na Ruch*, wyroby e-ZWM oraz pliki PDF. | **Specjaliści (`/(tabs)/therapists`):** lista powiązanych terapeutów (N:M), wyszukiwarka kliniki, dodawanie i odpinanie specjalistów. |
 
-![Odtwarzacz Wideo Mobilny](screenshots/tc010_mobile_exercise_video.png)
-
-#### 3.2.3. Terminarz i rezerwacja wizyt
-* **Kalendarz pacjenta:** podgląd nadchodzących i historycznych wizyt w gabinecie wraz z przypisanym fizjoterapeutą i gabinetem.
-* **Umawianie wizyt:** wybór dogodnego slotu czasowego zintegrowany z silnikiem rezerwacji backendu.
-
-![Wizyty Mobilne](screenshots/tc010_mobile_visits.png)
-
-#### 3.2.4. Dokumentacja medyczna pacjenta
-* **Dostęp do zaleceń:** zbiór zaleceń po wizycie, skierowań, wniosków e-ZWM oraz kart informacyjnych.
-* **Pobieranie plików:** bezpieczny podgląd i eksport dokumentów w formacie PDF.
-
-![Dokumentacja Medyczna Mobilna](screenshots/tc010_mobile_documents.png)
-
-#### 3.2.5. Zespół fizjoterapeutów
-* **Katalog specjalistów:** lista fizjoterapeutów placówki wraz z biogramami, numerami PWZFz oraz opiniami innych pacjentów.
-* **Wyszukiwarka:** możliwość wyboru terapeuty wg specjalizacji (np. rehabilitacja ortopedyczna, sportowa).
-
-![Zespół Fizjoterapeutów Mobilny](screenshots/tc010_mobile_therapists.png)
-
-#### 3.2.6. Profil pacjenta i preferencje
-* **Ustawienia konta:** dane kontaktowe, zarządzanie powiadomieniami push o ćwiczeniach i wizytach oraz bezpieczne wylogowanie.
-
-![Profil Pacjenta Mobilny](screenshots/tc010_mobile_profile.png)
+| Profil pacjenta | Ustawienia, zgody RODO i eksport danych |
+| :---: | :---: |
+| <img src="screenshots/tc010_mobile_profile.png" width="240" alt="Profil Pacjenta Mobilny" /> | <img src="screenshots/tc010_mobile_settings.png" width="240" alt="Ustawienia i RODO Mobilne" /> |
+| **Profil (`/(tabs)/profile`):** edycja danych kontaktowych, PESEL oraz awatara pacjenta. | **Ustawienia (`/(tabs)/settings`):** preferencje powiadomień push, zgody RODO, eksport danych (Art. 15 RODO), zmiana hasła i wniosek o usunięcie konta. |
 
 ---
 
@@ -223,3 +218,5 @@ Zgodnie z wytycznymi RODO, standardami ochrony danych medycznych oraz polityką 
 * **Nieodrzucalny modal onboardingowy (`MFAEnforcementModal`):** po pierwszej rejestracji lub zalogowaniu bez skonfigurowanego 2FA, system blokuje interakcję z widokami aplikacji i natychmiast wyświetla proces konfiguracji TOTP (kod QR do aplikacji Google Authenticator / Microsoft Authenticator / 1Password oraz klucz tekstowy do wprowadzenia ręcznego).
 * **Jednorazowe kody zapasowe:** po zatwierdzeniu 6-cyfrowego kodu TOTP użytkownik otrzymuje wygenerowaną pulę 10 jednorazowych kodów ratunkowych umożliwiających odzyskanie dostępu do konta w przypadku utraty urządzenia mobilnego.
 * **Ochrona przed blokadą konta (Anti-Lockout):** obligatoryjny onboarding eliminuje ryzyko sytuacji, w której personel opuściłby system bez 2FA i został zablokowany przy kolejnej próbie logowania. Pacjenci korzystający z aplikacji mobilnej nie podlegają blokadzie modalem webowym.
+
+![Konfiguracja 2FA TOTP](screenshots/tc031_therapist_mfa_settings.png)
