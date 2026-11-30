@@ -5,8 +5,21 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework import status
 
 from documents.models import MedicalDocument
+from patients.models import PatientProfile
 from scheduling.models import Visit
 from treatment.models import TreatmentEpisode
+
+
+@pytest.fixture
+def unlinked_patient(django_user_model):
+    user = django_user_model.objects.create_user(
+        email='unlinked.doc.patient@physiocare.test',
+        password='TestPassword123!',
+        role='PATIENT',
+        first_name='Niepowiązany',
+        last_name='Pacjent',
+    )
+    return PatientProfile.objects.create(user=user)
 
 
 @pytest.mark.django_db

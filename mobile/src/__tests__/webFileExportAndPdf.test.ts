@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { openAuthenticatedPdf } from '@/lib/authMedia'
+import { sharePatientDataExport } from '@/lib/dataExport'
 
 const { platformMock } = vi.hoisted(() => ({
   platformMock: { OS: 'web' },
@@ -40,9 +42,6 @@ vi.mock('@/api/tokenStorage', () => ({
   },
 }))
 
-import { openAuthenticatedPdf } from '@/lib/authMedia'
-import { sharePatientDataExport } from '@/lib/dataExport'
-
 describe('web PDF and GDPR data export', () => {
   afterEach(() => {
     platformMock.OS = 'web'
@@ -81,8 +80,7 @@ describe('web PDF and GDPR data export', () => {
       exported_at: '2026-11-30T12:00:00Z',
     } as any)
 
-    expect(res.delivered).toBe(true)
-    expect(res.mode).toBe('saved')
+    expect(res).toMatchObject({ delivered: true, mode: 'saved' })
     expect(clickSpy).toHaveBeenCalledTimes(1)
   })
 })

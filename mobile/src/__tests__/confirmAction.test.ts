@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { confirmAction } from '@/utils/confirmAction'
 
 const { alertSpy, platformMock } = vi.hoisted(() => ({
   alertSpy: vi.fn(),
@@ -9,8 +10,6 @@ vi.mock('react-native', () => ({
   Alert: { alert: alertSpy },
   Platform: platformMock,
 }))
-
-import { confirmAction } from '@/utils/confirmAction'
 
 describe('confirmAction', () => {
   afterEach(() => {

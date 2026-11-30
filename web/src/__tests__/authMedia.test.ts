@@ -20,9 +20,11 @@ describe('fetchAuthenticatedMediaObjectUrl', () => {
 
   it('fetches internal /media paths with credentials: include', async () => {
     const mockBlob = new Blob(['video'], { type: 'video/mp4' })
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(mockBlob, { status: 200 }))
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 200,
+      blob: async () => mockBlob,
+    } as unknown as Response)
     const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:internal-1')
 
     const result = await fetchAuthenticatedMediaObjectUrl('/media/exercises/demo.mp4')

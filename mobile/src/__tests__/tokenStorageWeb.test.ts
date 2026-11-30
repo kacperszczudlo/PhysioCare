@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { tokenStorage } from '@/api/tokenStorage'
 
 const { platformMock } = vi.hoisted(() => ({
   platformMock: { OS: 'web' },
@@ -13,8 +14,6 @@ vi.mock('expo-secure-store', () => ({
   setItemAsync: vi.fn(),
   deleteItemAsync: vi.fn(),
 }))
-
-import { tokenStorage } from '@/api/tokenStorage'
 
 describe('tokenStorage on Expo Web', () => {
   afterEach(() => {

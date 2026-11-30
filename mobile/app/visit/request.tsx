@@ -61,9 +61,7 @@ export default function VisitRequestScreen() {
   const [therapyTypeId, setTherapyTypeId] = useState('')
   const [startAt, setStartAt] = useState(defaultStart)
   const [note, setNote] = useState('')
-  const [availableWindows, setAvailableWindows] = useState<Array<{ start: string; end: string }>>(
-    [],
-  )
+  const [availableWindows, setAvailableWindows] = useState<{ start: string; end: string }[]>([])
   const [holidayName, setHolidayName] = useState<string | null>(null)
   const [slotsLoading, setSlotsLoading] = useState(false)
 
@@ -99,12 +97,12 @@ export default function VisitRequestScreen() {
     setSlotsLoading(true)
     api
       .get<{
-        results?: Array<{
+        results?: {
           start_time?: string | null
           end_time?: string | null
           start_at?: string | null
           end_at?: string | null
-        }>
+        }[]
         is_holiday?: boolean
         holiday_name?: string | null
       }>(`/therapists/${selectedTherapistId}/available-slots/?date=${selectedDateKey}`)
