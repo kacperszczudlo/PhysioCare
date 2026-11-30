@@ -24,6 +24,11 @@ const memory = new Map<string, string>()
 async function setItem(key: string, value: string): Promise<void> {
   if (Platform.OS === 'web') {
     memory.set(key, value)
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(key, value)
+      }
+    } catch {}
     return
   }
   await SecureStore.setItemAsync(key, value)
@@ -37,6 +42,15 @@ async function setItem(key: string, value: string): Promise<void> {
  */
 async function getItem(key: string): Promise<string | null> {
   if (Platform.OS === 'web') {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const stored = localStorage.getItem(key)
+        if (stored !== null) {
+          memory.set(key, stored)
+          return stored
+        }
+      }
+    } catch {}
     return memory.get(key) ?? null
   }
   return SecureStore.getItemAsync(key)

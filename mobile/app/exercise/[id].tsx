@@ -185,7 +185,10 @@ export default function ExerciseDetailScreen() {
         {error ? <ErrorBanner message={error} onRetry={() => void load()} /> : null}
 
         {!item ? (
-          <Button title="Wróć do pulpitu" onPress={() => router.back()} />
+          <Button
+            title="Wróć do pulpitu"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+          />
         ) : (
           <>
             <SectionCard>

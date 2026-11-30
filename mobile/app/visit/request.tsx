@@ -431,7 +431,12 @@ export default function VisitRequestScreen() {
             </>
           ) : null}
 
-          <Button title="Anuluj" variant="ghost" onPress={() => router.back()} disabled={busy} />
+          <Button
+            title="Anuluj"
+            variant="ghost"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+            disabled={busy}
+          />
         </KeyboardAwareForm>
       )}
     </>
