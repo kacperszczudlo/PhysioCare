@@ -17,6 +17,7 @@ export function AdminSchedulesPage() {
   const [data, setData] = useState<AdminSchedulingOverview | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [selectedTherapistId, setSelectedTherapistId] = useState<string>('')
+  const [selectedStatus, setSelectedStatus] = useState<string>('')
 
   // Zakres dat - domyślnie 7 dni od dzisiaj
   const [dateOffsetDays, setDateOffsetDays] = useState(0)
@@ -109,6 +110,24 @@ export function AdminSchedulesPage() {
           ]}
           ariaLabel="Filtruj po fizjoterapeucie"
         />
+        <label className="admin-filter-label" htmlFor="status-filter">
+          Status wizyty:
+        </label>
+        <Select
+          id="status-filter"
+          className="admin-filter-control"
+          value={selectedStatus}
+          onChange={(val) => setSelectedStatus(val)}
+          options={[
+            { value: '', label: 'Wszystkie statusy' },
+            { value: 'SCHEDULED', label: 'Zaplanowana' },
+            { value: 'PENDING_APPROVAL', label: 'Oczekuje' },
+            { value: 'COMPLETED', label: 'Zakończona' },
+            { value: 'CANCELLED', label: 'Odwołana' },
+            { value: 'NO_SHOW', label: 'Nieobecność' },
+          ]}
+          ariaLabel="Filtruj po statusie wizyty"
+        />
       </div>
 
       {isLoading || !data ? (
@@ -158,47 +177,50 @@ export function AdminSchedulesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.visits.length === 0 ? (
+                  {data.visits.filter((v) => !selectedStatus || v.status === selectedStatus)
+                    .length === 0 ? (
                     <tr>
                       <td colSpan={5} className="admin-td-empty">
                         Brak zaplanowanych wizyt w wybranym przedziale czasowym.
                       </td>
                     </tr>
                   ) : (
-                    data.visits.map((v) => {
-                      const badge = visitStatusBadge(v.status)
-                      return (
-                        <tr key={v.id}>
-                          <td className="admin-date-cell">
-                            <strong>{new Date(v.start_at).toLocaleDateString('pl-PL')}</strong>{' '}
-                            {new Date(v.start_at).toLocaleTimeString('pl-PL', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                            {' - '}
-                            {new Date(v.end_at).toLocaleTimeString('pl-PL', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </td>
-                          <td>
-                            <strong>{v.patient_name}</strong>
-                          </td>
-                          <td>{v.therapist_name}</td>
-                          <td className="admin-service-cell">
-                            <div>{v.therapy_type_name}</div>
-                            {v.location_address && (
-                              <div style={{ fontSize: '0.75rem', color: 'var(--color-muted)' }}>
-                                {v.location_address}
-                              </div>
-                            )}
-                          </td>
-                          <td className="admin-td-actions">
-                            <span className={badge.className}>{badge.label}</span>
-                          </td>
-                        </tr>
-                      )
-                    })
+                    data.visits
+                      .filter((v) => !selectedStatus || v.status === selectedStatus)
+                      .map((v) => {
+                        const badge = visitStatusBadge(v.status)
+                        return (
+                          <tr key={v.id}>
+                            <td className="admin-date-cell">
+                              <strong>{new Date(v.start_at).toLocaleDateString('pl-PL')}</strong>{' '}
+                              {new Date(v.start_at).toLocaleTimeString('pl-PL', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                              {' - '}
+                              {new Date(v.end_at).toLocaleTimeString('pl-PL', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </td>
+                            <td>
+                              <strong>{v.patient_name}</strong>
+                            </td>
+                            <td>{v.therapist_name}</td>
+                            <td className="admin-service-cell">
+                              <div>{v.therapy_type_name}</div>
+                              {v.location_address && (
+                                <div style={{ fontSize: '0.75rem', color: 'var(--color-muted)' }}>
+                                  {v.location_address}
+                                </div>
+                              )}
+                            </td>
+                            <td className="admin-td-actions">
+                              <span className={badge.className}>{badge.label}</span>
+                            </td>
+                          </tr>
+                        )
+                      })
                   )}
                 </tbody>
               </table>

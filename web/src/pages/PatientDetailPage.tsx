@@ -571,7 +571,7 @@ export function PatientDetailPage() {
                         }
                       }}
                       error={icd10Error ?? undefined}
-                      hint="Kod z skierowania/dokumentacji lekarskiej - nie zastępuje diagnozy nozologicznej lekarza"
+                      hint="Kod ze skierowania/dokumentacji lekarskiej - nie zastępuje diagnozy nozologicznej lekarza"
                     />
                     <div className="ui-field">
                       <span className="ui-field__label">Status</span>
