@@ -110,6 +110,20 @@ class TestCorsConfiguration:
         allowed_headers = response.headers.get('Access-Control-Allow-Headers', '').lower()
         assert 'x-request-id' in allowed_headers
 
+    def test_custom_allowed_header_cache_control(self) -> None:
+        """Sprawdza zezwolenie na nagłówek Cache-Control w zapytaniu preflight (Expo Web)."""
+        client = APIClient()
+        response = client.options(
+            '/api/v1/auth/login/',
+            HTTP_ORIGIN='http://localhost:8081',
+            HTTP_ACCESS_CONTROL_REQUEST_METHOD='GET',
+            HTTP_ACCESS_CONTROL_REQUEST_HEADERS='cache-control',
+        )
+
+        assert response.status_code in (200, 204)
+        allowed_headers = response.headers.get('Access-Control-Allow-Headers', '').lower()
+        assert 'cache-control' in allowed_headers
+
     def test_redirect_policy_uses_cors_allowed_origins(self) -> None:
         """Sprawdza spójność polityki przekierowań ze zbiorem zaufanych originów CORS."""
         # Arrange
