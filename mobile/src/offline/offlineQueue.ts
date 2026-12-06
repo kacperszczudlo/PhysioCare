@@ -18,7 +18,9 @@ async function getQueueKey(): Promise<string> {
     if (user?.id) {
       return `u_${user.id}_${QUEUE_KEY}`
     }
-  } catch {}
+  } catch (err) {
+    console.warn('Nie udało się odczytać zalogowanego użytkownika dla kolejki offline:', err)
+  }
   return `u_anon_${QUEUE_KEY}`
 }
 
@@ -71,7 +73,9 @@ export async function enqueueExerciseToggle(
   done = true,
 ): Promise<void> {
   return offlineQueueMutex.runExclusive(async () => {
-    const current = await getPendingToggles()
+    const key = await getQueueKey()
+    const items = await getOfflineItem<QueuedExerciseToggle[]>(key)
+    const current = Array.isArray(items) ? items : []
     const dateKey = completedOn ?? ''
     const existingIndex = current.findIndex(
       (item) =>
@@ -86,15 +90,11 @@ export async function enqueueExerciseToggle(
       timestamp: Date.now(),
     }
 
-    let updated: QueuedExerciseToggle[]
-    if (existingIndex >= 0) {
-      updated = [...current]
-      updated[existingIndex] = entry
-    } else {
-      updated = [...current, entry]
-    }
+    const updated =
+      existingIndex >= 0
+        ? current.map((item, idx) => (idx === existingIndex ? entry : item))
+        : [...current, entry]
 
-    const key = await getQueueKey()
     await setOfflineItem(key, updated, null)
   })
 }

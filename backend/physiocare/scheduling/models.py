@@ -126,7 +126,7 @@ class Visit(TimestampedModel):
                     ('therapist', RangeOperators.EQUAL),
                     (TsTzRange('start_at', 'end_at', RangeBoundary()), RangeOperators.OVERLAPS),
                 ],
-                condition=~Q(status='CANCELLED'),
+                condition=~Q(status=VisitStatus.CANCELLED),
             ),
         ]
 

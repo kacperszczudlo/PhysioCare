@@ -16,7 +16,7 @@ def therapist1(db: object) -> TherapistProfile:
         password='Password123!',
         role=RoleChoices.THERAPIST,
         first_name='Jan',
-        last_name='Kowalski',
+        last_name='KowalskiM2M',
     )
     return TherapistProfile.objects.create(
         user=user,
@@ -152,7 +152,7 @@ class TestPatientTherapistM2M:
         client: APIClient = APIClient()
         client.force_authenticate(user=patient_user)
 
-        res: object = client.get('/api/v1/therapists/public/?search=Kowalski')
+        res: object = client.get('/api/v1/therapists/public/?search=KowalskiM2M')
         # Assert
         assert res.status_code == status.HTTP_200_OK
         results: object = res.data.get('results', res.data) if isinstance(res.data, dict) else res.data

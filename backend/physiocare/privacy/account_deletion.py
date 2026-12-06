@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
@@ -7,6 +9,9 @@ from django.utils import timezone
 from notifications.models import DeviceToken
 
 from .models import AccountDeletionRequest
+
+if TYPE_CHECKING:
+    from accounts.models import CustomUser
 
 User = get_user_model()
 
@@ -77,8 +82,9 @@ def submit_account_deletion(user: object, *, reason: str = '') -> AccountDeletio
     return deletion
 
 
+@transaction.atomic
 def anonymize_user_for_deletion(
-    user: object,
+    user: CustomUser,
     *,
     reason: str = '',
     source: str = 'user_request',
@@ -86,7 +92,7 @@ def anonymize_user_for_deletion(
     """Wykonuje anonimizację danych osobowych (soft-delete): czyszczenie PII, deaktywację i unieważnienie haseł.
 
     Args:
-        user (object): Obiekt użytkownika.
+        user (CustomUser): Obiekt użytkownika.
         reason (str): Uzasadnienie usunięcia.
         source (str): Źródło operacji ('user_request' lub 're_registration').
 
