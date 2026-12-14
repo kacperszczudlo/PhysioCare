@@ -93,6 +93,7 @@ if not DEBUG and '*' in ALLOWED_HOSTS:
 
 ADMIN_ENABLED = env_bool('DJANGO_ADMIN_ENABLED', 'true')
 ADMIN_ALLOWED_IPS = env_list('DJANGO_ADMIN_ALLOWED_IPS', '')
+API_DOCS_ENABLED = env_bool('DJANGO_API_DOCS_ENABLED', 'true' if DEBUG else 'false')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
