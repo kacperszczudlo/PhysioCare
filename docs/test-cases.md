@@ -1,29 +1,56 @@
 # Przypadki testowe (Test Cases) - PhysioCare
 
-Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla platformy **PhysioCare** (panel webowy fizjoterapeuty i administratora, aplikacja mobilna pacjenta oraz backendowe API). Scenariusze zostały opracowane w oparciu o przypadki użycia zdefiniowane w [docs/use-cases.md](use-cases.md) oraz wymagania laboratoryjne przedmiotu *Testowanie i Jakość Oprogramowania*.
+Dokument zawiera specyfikację przypadków testowych (E2E, funkcjonalnych, współbieżności oraz bezpieczeństwa) dla platformy **PhysioCare**, powiązanych z przypadkami użycia z [docs/use-cases.md](use-cases.md).
+
+## Zbiorcze wyniki testów automatycznych
+
+Weryfikację zrealizowano w pięciu warstwach (testy jednostkowe, integracyjne i współbieżności bazy danych, komponentowe Web/Mobile, przepływy API E2E oraz testy bezpieczeństwa OWASP):
+
+| Warstwa systemu | Środowisko | Pliki testowe | Zaliczone testy | Czas wykonania |
+|-----------------|------------|---------------|-----------------|----------------|
+| Backend REST API | Pytest 9.1 / Django | 101 | 622 / 622 (100%) | 26 min 29 s |
+| Aplikacja webowa | Vitest 5.1 / RTL | 38 | 146 / 146 (100%) | 20,99 s |
+| Aplikacja mobilna | Vitest 5.1 / Expo Mock | 17 | 81 / 81 (100%) | 1,31 s |
+| **Łącznie** | - | **156** | **849 / 849 (100%)** | **ok. 27 min** |
+
+Pokrycie kodu serwerowego zmierzone narzędziem `pytest-cov` wynosi **84%**. Dodatkowo kolekcja kontraktowa Postman obejmuje **13 folderów i 126 zapytań** ([docs/postman-testing.md](postman-testing.md)).
 
 ---
 
-## Macierz pokrycia przypadków użycia (Traceability Matrix)
+## Macierz pokrycia przypadków testowych
 
-| ID Testu | Tytuł przypadku testowego | Powiązany Use Case | Moduł systemu | Rola / Aktor |
-|:---|:---|:---|:---|:---|
-| **TC001** | Logowanie użytkownika do panelu webowego z poprawnymi poświadczeniami | UC-01 | Web / Auth | Fizjoterapeuta |
-| **TC002** | Odrzucenie próby logowania przy podaniu nieprawidłowego hasła | UC-01 | Web / Auth | Użytkownik nieuwierzytelniony |
+| ID | Tytuł przypadku testowego | Powiązany UC | Warstwa / Moduł | Rola |
+|----|---------------------------|--------------|-----------------|------|
+| **TC001** | Logowanie do panelu webowego z poprawnymi poświadczeniami | UC-01 | Web / Auth | Fizjoterapeuta |
+| **TC002** | Odrzucenie logowania przy nieprawidłowym haśle | UC-01 | Web / Auth | Gość |
 | **TC003** | Rejestracja nowego pacjenta z wymaganymi zgodami RODO | UC-02 | Mobile / Auth | Pacjent |
-| **TC004** | Rejestracja profilu fizjoterapeuty z walidacją numeru PWZFz | UC-03 | Web / Auth | Fizjoterapeuta |
-| **TC005** | Prezentacja pulpitu klinicznego fizjoterapeuty i wskaźników dziennych | UC-10 | Web / Dashboard | Fizjoterapeuta |
+| **TC004** | Rejestracja fizjoterapeuty z walidacją numeru PWZFz | UC-03 | Web / Auth | Fizjoterapeuta |
+| **TC005** | Prezentacja pulpitu klinicznego fizjoterapeuty | UC-10 | Web / Dashboard | Fizjoterapeuta |
 | **TC006** | Dodanie cyklicznego slotu dostępności w grafiku pracy | UC-11 | Web / Schedule | Fizjoterapeuta |
 | **TC007** | Utworzenie nowego epizodu leczenia i notatki w karcie pacjenta | UC-12 | Web / Treatment | Fizjoterapeuta |
 | **TC008** | Naniesienie i edycja punktu bólu na mapie ciała (VAS) | UC-13 | Web / Body Map | Fizjoterapeuta |
-| **TC009** | Przypisanie zaleceń domowych i ćwiczenia z bazy rehabilitacyjnej | UC-15 | Web / Exercises | Fizjoterapeuta |
+| **TC009** | Przypisanie zaleceń domowych i ćwiczenia z bazy | UC-15 | Web / Exercises | Fizjoterapeuta |
 | **TC010** | Oznaczenie realizacji ćwiczenia rehabilitacyjnego (Compliance) | UC-06 | Mobile / Exercises | Pacjent |
-| **TC011** | Wyszukanie specjalisty i rezerwacja terminu wizyty przez pacjenta | UC-07, UC-20 | Mobile / Visits | Pacjent |
-| **TC012** | Wgląd i pobranie dokumentacji medycznej w formacie PDF | UC-08 | Mobile / Documents | Pacjent |
-| **TC013** | Wgląd administratora w pulpit wskaźników analitycznych kliniki (KPI) | UC-22 | Web / Admin | Administrator |
-| **TC014** | Blokada konta użytkownika naruszającego regulamin (Deaktywacja) | UC-23 | Web / Admin | Administrator |
-| **TC015** | Moderacja i ukrycie niecenzuralnej opinii pacjenta | UC-27 | Web / Admin | Administrator |
-| **TC016** | Wymuszenie konfiguracji 2FA (TOTP Onboarding) dla personelu medycznego | UC-01, UC-03 | Web / Auth / Security | Fizjoterapeuta / Administrator |
+| **TC011** | Wyszukanie specjalisty i rezerwacja terminu wizyty | UC-07, UC-20 | Mobile / Visits | Pacjent |
+| **TC012** | Wgląd i pobranie dokumentacji medycznej PDF | UC-08 | Mobile / Documents | Pacjent |
+| **TC013** | Wgląd administratora w pulpit wskaźników KPI | UC-22 | Web / Admin | Administrator |
+| **TC014** | Blokada konta użytkownika naruszającego regulamin | UC-23 | Web / Admin | Administrator |
+| **TC015** | Moderacja i ukrycie opinii z rekalkulacją średniej ocen | UC-27 | Web / Admin | Administrator |
+| **TC016** | Wymuszenie konfiguracji 2FA (TOTP Onboarding) | UC-01, UC-03 | Web / Security | Fizjoterapeuta / Admin |
+| **TC017** | Edycja profilu zawodowego fizjoterapeuty i publiczna wizytówka | UC-16, UC-17 | Web & Mobile / Profile | Fizjoterapeuta / Pacjent |
+| **TC018** | Wystawienie zlecenia e-ZWM z weryfikacją uprawnień PWZFz | UC-19 | Web / Treatment | Fizjoterapeuta |
+| **TC019** | Orkiestracja powiadomień Push/SMTP i wyciszenie preferencji | UC-18 | Backend / Notifications | System / Pacjent |
+| **TC020** | Buforowanie i synchronizacja ćwiczeń w kolejce offline | UC-06 | Mobile / Offline Queue | Pacjent |
+| **TC021** | Atomowe wykluczenie kolizji wizyt w warunkach współbieżności | UC-11 | Backend / PostgreSQL GiST | System |
+| **TC022** | Ochrona przed atakiem BOLA/IDOR na epizody leczenia | UC-12, UC-08 | Backend / Security | Fizjoterapeuta B |
+| **TC023** | Izolacja plików medycznych (CSP Sandbox) i throttling | UC-08, UC-09 | Backend / Security | Pacjent |
+| **TC024** | Inspekcja surowego SQL dla szyfrowania Fernet (PESEL) | UC-02, UC-12 | Backend / PostgreSQL | System |
+| **TC025** | Zbiorczy nadzór nad harmonogramami kliniki | UC-25 | Web / Admin | Administrator |
+| **TC026** | Monitorowanie zespołu fizjoterapeutów i uprawnień PWZFz | UC-26 | Web / Admin | Administrator |
+| **TC027** | Eksport danych RODO (art. 15) i anonimizacja konta z retencją | UC-09, UC-21, UC-24 | Mobile & Admin / Privacy | Pacjent / Admin |
+| **TC028** | Wystawienie zweryfikowanej opinii po wizycie i odpowiedź terapeuty | UC-27 | Mobile & Web / Reviews | Pacjent / Terapeuta |
+| **TC029** | Zarządzanie profilem administratora i zmianą hasła | UC-28, UC-29 | Web / Admin | Administrator |
+| **TC030** | Dostęp do webowego portalu pacjenta i pobieranie APK | UC-30 | Web / Patient Portal | Pacjent |
 
 ---
 
@@ -34,12 +61,11 @@ Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla pla
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC001` |
-| **Tytuł** | Logowanie fizjoterapeuty do panelu webowego z poprawnymi poświadczeniami |
 | **Powiązany UC** | UC-01 |
 | **Rola / Aktor** | Fizjoterapeuta (`THERAPIST`) |
-| **Warunki początkowe** | 1. Działający backend API na porcie 8000 oraz frontend na porcie 5173.<br>2. W bazie istnieje aktywne konto fizjoterapeuty z adresem e-mail `therapist@physiocare.test` i hasłem `TestPassword123!`.<br>3. Przeglądarka otwarta na stronie `http://localhost:5173/login`. |
-| **Kroki testowe** | 1. Wprowadź adres `therapist@physiocare.test` w polu **Adres e-mail**.<br>2. Wprowadź hasło `TestPassword123!` w polu **Hasło**.<br>3. Kliknij przycisk **Zaloguj się**.<br>4. Poczekaj na odpowiedź serwera i przekierowanie. |
-| **Oczekiwany rezultat** | 1. System wysyła żądanie `POST /api/v1/auth/login/` i zwraca kod odpowiedzi `200 OK`.<br>2. W nagłówku odpowiedzi ustawiane jest bezpieczne ciasteczko sesyjne `access_token` / `refresh_token`.<br>3. Użytkownik zostaje przekierowany pod adres `/` (pulpit fizjoterapeuty).<br>4. W pasku nawigacyjnym widoczne jest imię fizjoterapeuty oraz przycisk wylogowania. |
+| **Warunki początkowe** | 1. Działający backend API (`:8000`) i frontend (`:5173`).<br>2. Aktywne konto `therapist@physiocare.test` ze skonfigurowanym 2FA.<br>3. Przeglądarka otwarta na `/login`. |
+| **Kroki testowe** | 1. Wpisz e-mail i poprawne hasło.<br>2. Kliknij **Zaloguj się**.<br>3. Jeśli wymagane, podaj 6-cyfrowy kod TOTP. |
+| **Oczekiwany rezultat** | 1. `POST /api/v1/auth/login/` (i opcjonalnie `/auth/2fa/login/`) zwraca `200 OK`.<br>2. Ustawiane są ciasteczka `HttpOnly` (`access_token`, `refresh_token`).<br>3. Przekierowanie na `/` (pulpit fizjoterapeuty). |
 
 ---
 
@@ -48,12 +74,11 @@ Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla pla
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC002` |
-| **Tytuł** | Odrzucenie próby logowania przy podaniu nieprawidłowego hasła |
 | **Powiązany UC** | UC-01 |
 | **Rola / Aktor** | Użytkownik nieuwierzytelniony |
-| **Warunki początkowe** | 1. Frontend webowy otwarty pod adresem `http://localhost:5173/login`.<br>2. W bazie danych istnieje użytkownik `therapist@physiocare.test`. |
-| **Kroki testowe** | 1. Wprowadź poprawny adres e-mail `therapist@physiocare.test`.<br>2. Wprowadź błędne hasło `ZleHaslo999!`.<br>3. Kliknij przycisk **Zaloguj się**. |
-| **Oczekiwany rezultat** | 1. API zwraca kod `401 Unauthorized`.<br>2. Token uwierzytelniający nie zostaje zapisany w magazynie przeglądarki ani ciasteczkach.<br>3. Użytkownik pozostaje na widoku logowania `/login`.<br>4. Wyświetlany jest czytelny komunikat błędu: *Nieprawidłowy e-mail lub hasło*. |
+| **Warunki początkowe** | 1. Strona `/login` otwarta.<br>2. Istnieje konto `therapist@physiocare.test`. |
+| **Kroki testowe** | 1. Podaj poprawny e-mail oraz błędne hasło `ZleHaslo999!`.<br>2. Kliknij **Zaloguj się**. |
+| **Oczekiwany rezultat** | 1. API zwraca `401 Unauthorized`.<br>2. Brak zapisu tokenów w ciasteczkach.<br>3. Widoczny komunikat o błędnym haśle, użytkownik pozostaje na `/login`. |
 
 ---
 
@@ -62,12 +87,11 @@ Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla pla
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC003` |
-| **Tytuł** | Rejestracja nowego pacjenta z wymaganymi zgodami RODO |
 | **Powiązany UC** | UC-02 |
-| **Rola / Aktor** | Nowy pacjent (`PATIENT`) |
-| **Warunki początkowe** | 1. Aplikacja mobilna lub formularz rejestracji pacjenta otwarty na ekranie rejestracji.<br>2. Adres e-mail `nowy.pacjent@physiocare.test` nie występuje w tabeli `users`. |
-| **Kroki testowe** | 1. Wypełnij pola: Imię (`Tomasz`), Nazwisko (`Testowy`), E-mail (`nowy.pacjent@physiocare.test`), Telefon (`+48500600700`).<br>2. Wprowadź hasło spełniające wymogi złożoności (min. 8 znaków, cyfra, wielka litera).<br>3. Zweryfikuj, że przycisk rejestracji jest nieaktywny przed zaznaczeniem checkboxów prawnych.<br>4. Zaznacz obowiązkowe zgody: akceptację regulaminu oraz zgodę na przetwarzanie szczególnych kategorii danych medycznych (Art. 9 RODO).<br>5. Kliknij przycisk **Zarejestruj się**. |
-| **Oczekiwany rezultat** | 1. Formularz odblokowuje przycisk po zaznaczeniu zgód obligatoryjnych.<br>2. Żądanie `POST /api/v1/auth/register/` kończy się statusem `201 Created`.<br>3. W bazie danych powstaje rekord w tabeli `users` z rolą `PATIENT` oraz powiązany profil `PatientProfile`.<br>4. W tabeli zgód odnotowany zostaje dokładny znacznik czasu wyrażenia zgody RODO. |
+| **Rola / Aktor** | Pacjent (`PATIENT`) |
+| **Warunki początkowe** | 1. Ekran rejestracji otwarty.<br>2. Adres `nowy.pacjent@physiocare.test` nie istnieje w bazie. |
+| **Kroki testowe** | 1. Wypełnij imię, nazwisko, e-mail, silne hasło i wybierz fizjoterapeutę.<br>2. Sprawdź, że przycisk rejestracji jest nieaktywny przed zaznaczeniem zgód.<br>3. Zaznacz zgodę na regulamin oraz przetwarzanie danych medycznych (art. 9 RODO).<br>4. Kliknij **Zarejestruj się**. |
+| **Oczekiwany rezultat** | 1. `POST /api/v1/auth/register/patient/` zwraca `201 Created`.<br>2. Tworzony jest rekord `CustomUser`, `PatientProfile`, `PatientTherapistLink` oraz rekordy `Consent` z datą. |
 
 ---
 
@@ -76,12 +100,11 @@ Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla pla
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC004` |
-| **Tytuł** | Rejestracja profilu fizjoterapeuty z walidacją numeru PWZFz |
 | **Powiązany UC** | UC-03 |
 | **Rola / Aktor** | Fizjoterapeuta (`THERAPIST`) |
-| **Warunki początkowe** | 1. Otwarty formularz rejestracji personelu medycznego pod adresem `/register`.<br>2. E-mail `nowy.terapeuta@physiocare.test` nie jest zarejestrowany. |
-| **Kroki testowe** | 1. Wybierz rolę **Fizjoterapeuta**.<br>2. Wprowadź błędny format numeru Prawa Wykonywania Zawodu Fizjoterapeuty (np. `ABC` lub 3 cyfry zamiast wymaganego formatu).<br>3. Zaobserwuj walidację formularza w czasie rzeczywistym.<br>4. Popraw numer PWZFz na prawidłowy 5-cyfrowy identyfikator (np. `78901`).<br>5. Uzupełnij pozostałe dane personalne i zatwierdź rejestrację. |
-| **Oczekiwany rezultat** | 1. Błędny format PWZFz uniemożliwia wysłanie formularza i generuje wskazówkę walidacyjną.<br>2. Poprawny format pozwala na rejestrację – serwer odpowiada kodem `201 Created`.<br>3. Tworzony jest rekord fizjoterapeuty w tabeli `therapist_profiles`. |
+| **Warunki początkowe** | 1. Formularz `/register` otwarty.<br>2. E-mail i numer PWZFz nie są zajęte. |
+| **Kroki testowe** | 1. Wybierz rolę **Fizjoterapeuta**.<br>2. Wpisz niepoprawny numer PWZFz (np. `ABC`).<br>3. Popraw na poprawny 5-cyfrowy identyfikator (np. `78901`), zaznacz oświadczenie i wyślij formularz. |
+| **Oczekiwany rezultat** | 1. Błędny format blokuje wysłanie formularza.<br>2. Poprawny format zwraca `201 Created` i tworzy `TherapistProfile`. |
 
 ---
 
@@ -90,12 +113,11 @@ Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla pla
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC005` |
-| **Tytuł** | Prezentacja pulpitu klinicznego fizjoterapeuty i wskaźników dziennych |
 | **Powiązany UC** | UC-10 |
 | **Rola / Aktor** | Fizjoterapeuta (`THERAPIST`) |
-| **Warunki początkowe** | 1. Fizjoterapeuta zalogowany w panelu webowym pod adresem `/`.<br>2. Na bieżący dzień zaplanowane są wizyty w module scheduling. |
-| **Kroki testowe** | 1. Przejdź do strony głównej `/` (Pulpit).<br>2. Zweryfikuj kafelki podsumowujące: *Dzisiejsze wizyty*, *Aktywni pacjenci*, *Zadania rehabilitacyjne*.<br>3. Sprawdź listę najbliższych pacjentów i kliknij w nazwisko wybranego pacjenta. |
-| **Oczekiwany rezultat** | 1. Pulpit ładuje się ze statusem HTTP 200 bez błędów w konsoli przeglądarki.<br>2. Wartości liczbowe odzwierciedlają aktualne rekordy w bazie.<br>3. Kliknięcie pacjenta powoduje płynne przejście do szczegółowej karty pacjenta pod adres `/patients/:id`. |
+| **Warunki początkowe** | Fizjoterapeuta zalogowany na `/` z zaplanowanymi wizytami na dziś. |
+| **Kroki testowe** | 1. Zweryfikuj kafelki statystyk.<br>2. Kliknij nazwisko pacjenta na liście najbliższych wizyt. |
+| **Oczekiwany rezultat** | 1. Dane ładują się ze statusem `200 OK`.<br>2. Kliknięcie otwiera kartę pacjenta `/patients/:id`. |
 
 ---
 
@@ -104,12 +126,11 @@ Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla pla
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC006` |
-| **Tytuł** | Dodanie cyklicznego slotu dostępności w grafiku pracy |
 | **Powiązany UC** | UC-11 |
 | **Rola / Aktor** | Fizjoterapeuta (`THERAPIST`) |
-| **Warunki początkowe** | 1. Zalogowany fizjoterapeuta w widoku `/schedule`.<br>2. Dostępny kalendarz grafiku pracy. |
-| **Kroki testowe** | 1. Kliknij przycisk **Zarządzaj dostępnością** / **Dodaj slot**.<br>2. Wybierz dzień tygodnia (np. *Środa*).<br>3. Zdefiniuj przedział czasowy: od `08:00` do `16:00`.<br>4. Zaznacz opcję slotu powtarzalnego.<br>5. Zapisz konfigurację przyciskiem **Zatwierdź**. |
-| **Oczekiwany rezultat** | 1. Żądanie `POST /api/v1/therapist/availabilities/` wykonuje się z kodem `201 Created`.<br>2. Kalendarz natychmiast odświeża widok i prezentuje nowy blok dostępności w harmonogramie.<br>3. Pacjenci mogą wybierać godziny z tego przedziału podczas rezerwacji. |
+| **Warunki początkowe** | Zalogowany fizjoterapeuta w widoku `/schedule`. |
+| **Kroki testowe** | 1. Wybierz dodawanie slotu dostępności.<br>2. Ustaw dzień tygodnia (np. Środa), godziny `08:00` - `16:00` oraz opcję cykliczną.<br>3. Zatwierdź. |
+| **Oczekiwany rezultat** | 1. `POST /api/v1/therapist/availabilities/` zwraca `201 Created`.<br>2. Blok dostępności pojawia się w kalendarzu i w publicznych slotach dla pacjenta. |
 
 ---
 
@@ -118,12 +139,11 @@ Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla pla
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC007` |
-| **Tytuł** | Utworzenie nowego epizodu leczenia i notatki w karcie pacjenta |
 | **Powiązany UC** | UC-12 |
 | **Rola / Aktor** | Fizjoterapeuta (`THERAPIST`) |
-| **Warunki początkowe** | 1. Fizjoterapeuta otworzył kartę pacjenta `/patients/:patientId`.<br>2. Pacjent posiada aktywną relację terapeutyczną. |
-| **Kroki testowe** | 1. Przejdź do sekcji **Epizody leczenia** i kliknij **+ Nowy epizod**.<br>2. Wprowadź tytuł diagnozy (np. *Rehabilitacja po skręceniu stawu skokowego*) oraz kod ICD-10 (np. `S93.4`).<br>3. W polu notatki klinicznej wprowadź opis badania wstępnego i plan usprawniania.<br>4. Kliknij **Zapisz epizod**. |
-| **Oczekiwany rezultat** | 1. System rejestruje epizod w bazie (`TreatmentEpisode`) statusem HTTP 201.<br>2. Notatka medyczna zostaje zaszyfrowana symetrycznie algorytmem Fernet (AES-128-CBC) w warstwie persystencji bazy danych.<br>3. Nowy epizod pojawia się na osi czasu pacjenta jako aktywny. |
+| **Warunki początkowe** | Otwarta karta powiązanego pacjenta `/patients/:patientId`. |
+| **Kroki testowe** | 1. Kliknij **+ Nowy epizod**, podaj kod ICD-10 (np. `S93.4`) i diagnozę funkcjonalną.<br>2. Dodaj notatkę z wizyty i zapisz. |
+| **Oczekiwany rezultat** | 1. Epizod i notatka zapisują się ze statusem `201 Created`.<br>2. Pola tekstowe diagnozy i notatki są szyfrowane w PostgreSQL algorytmem Fernet. |
 
 ---
 
@@ -132,12 +152,11 @@ Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla pla
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC008` |
-| **Tytuł** | Naniesienie i edycja punktu bólu na mapie ciała (VAS) |
 | **Powiązany UC** | UC-13 |
 | **Rola / Aktor** | Fizjoterapeuta (`THERAPIST`) |
-| **Warunki początkowe** | 1. Otwarta karta pacjenta w zakładce **Mapa ciała** (Diagnostic Mapper).<br>2. Wybrany aktywny epizod leczenia. |
-| **Kroki testowe** | 1. Przełącz sylwetkę anatomiczną na widok **Tył**.<br>2. Kliknij anatomiczny region lędźwiowy kręgosłupa.<br>3. W wysuwanym panelu bocznym ustaw poziom bólu na skali VAS: wartość `7/10`.<br>4. Zaznacz charakter bólu: *Promieniujący, ostry*.<br>5. Zapisz adnotację przyciskiem **Zapisz punkt bólu**. |
-| **Oczekiwany rezultat** | 1. Punkt bólu zostaje zapisany w module leczenia (`treatment/body-map/`).<br>2. Sylwetka podświetla zaznaczony obszar kolorem odpowiadającym wartości skali VAS (np. intensywny odcień pomarańczowy/czerwony).<br>3. Odświeżenie strony zachowuje naniesiony znacznik. |
+| **Warunki początkowe** | Otwarta karta pacjenta z aktywnym epizodem leczenia. |
+| **Kroki testowe** | 1. Przełącz widok sylwetki na **Tył** i kliknij okolicę lędźwiową.<br>2. Ustaw VAS `7/10`, zaznacz charakter bólu i cele tkankowe.<br>3. Zapisz, a następnie spróbuj wysłać wartość spoza zakresu (np. `15`) przez API. |
+| **Oczekiwany rezultat** | 1. Poprawny zapis aktualizuje kolor regionu na sylwetce.<br>2. Wartość spoza zakresu 0-10 jest odrzucana kodem `400 Bad Request`. |
 
 ---
 
@@ -146,12 +165,11 @@ Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla pla
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC009` |
-| **Tytuł** | Przypisanie zaleceń domowych i ćwiczenia z bazy rehabilitacyjnej |
 | **Powiązany UC** | UC-15 |
 | **Rola / Aktor** | Fizjoterapeuta (`THERAPIST`) |
-| **Warunki początkowe** | 1. Fizjoterapeuta otworzył katalog ćwiczeń `/exercises` lub kartę pacjenta.<br>2. W bazie ćwiczeń istnieje zestaw predefiniowanych ćwiczeń wideo/instruktażowych. |
-| **Kroki testowe** | 1. Wyszukaj ćwiczenie *Mobilizacja stawu skokowego z taśmą*.<br>2. Kliknij opcję **Przypisz pacjentowi**.<br>3. Wybierz pacjenta z rozwijanej listy.<br>4. Ustaw parametry dawkowania: `3 serie po 12 powtórzeń`, `2 razy dziennie`, czas trwania: `14 dni`.<br>5. Zatwierdź przypisanie przyciskiem **Wyślij plan**. |
-| **Oczekiwany rezultat** | 1. Tworzony jest rekord `ExerciseAssignment` powiązany z pacjentem i terapeutą.<br>2. Ćwiczenie staje się natychmiast widoczne w harmonogramie domowym pacjenta w aplikacji mobilnej. |
+| **Warunki początkowe** | Otwarty katalog `/exercises`; w bazie istnieje ćwiczenie i pacjent. |
+| **Kroki testowe** | 1. Wyszukaj ćwiczenie za pomocą filtrów kategorii.<br>2. Wybierz **Przypisz pacjentowi**, wskaż pacjenta, epizod, dawkowanie i zakres dat (14 dni).<br>3. Zatwierdź. |
+| **Oczekiwany rezultat** | 1. `POST /api/v1/therapist/exercise-assignments/` zwraca `201 Created`.<br>2. Próba przypisania tego samego ćwiczenia w nakładającym się zakresie dat zwraca błąd kolizji. |
 
 ---
 
@@ -160,12 +178,11 @@ Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla pla
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC010` |
-| **Tytuł** | Oznaczenie realizacji ćwiczenia rehabilitacyjnego (Compliance) |
 | **Powiązany UC** | UC-06 |
 | **Rola / Aktor** | Pacjent (`PATIENT`) |
-| **Warunki początkowe** | 1. Pacjent zalogowany w aplikacji mobilnej (lub Expo Web).<br>2. Na liście ćwiczeń na dzień dzisiejszy znajduje się przypisane ćwiczenie. |
-| **Kroki testowe** | 1. Otwórz ekran główny aplikacji (Pulpit Pacjenta).<br>2. Odszukaj sekcję **Zadania na dziś**.<br>3. Kliknij w kafelek przypisanego ćwiczenia i zapoznaj się z instrukcją.<br>4. Kliknij przycisk **Oznacz jako wykonane**.<br>5. Opcjonalnie podaj poziom zmęczenia lub odczuwanego dyskomfortu. |
-| **Oczekiwany rezultat** | 1. Aplikacja wysyła żądanie `POST /api/v1/exercises/completions/` z bieżącą datą.<br>2. Wskaźnik realizacji (compliance) na pulpicie pacjenta wzrasta procentowo.<br>3. Kafelek ćwiczenia zostaje oznaczony zielonym znacznikiem (ukończono). |
+| **Warunki początkowe** | Pacjent zalogowany w aplikacji mobilnej z aktywnym ćwiczeniem na dziś. |
+| **Kroki testowe** | 1. Otwórz ćwiczenie z listy **Zalecenia na dziś**.<br>2. Zapoznaj się z wideo/instrukcją i kliknij **Oznacz jako wykonane**. |
+| **Oczekiwany rezultat** | 1. `POST /api/v1/me/exercise-completions/` zwraca `201 Created`.<br>2. Wskaźnik compliance na pulpicie wzrasta. |
 
 ---
 
@@ -174,12 +191,11 @@ Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla pla
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC011` |
-| **Tytuł** | Wyszukanie specjalisty i rezerwacja terminu wizyty przez pacjenta |
 | **Powiązany UC** | UC-07, UC-20 |
 | **Rola / Aktor** | Pacjent (`PATIENT`) |
-| **Warunki początkowe** | 1. Pacjent zalogowany w aplikacji mobilnej.<br>2. Fizjoterapeuta posiada wolne sloty dostępności w kalendarzu. |
-| **Kroki testowe** | 1. Przejdź do zakładki **Fizjoterapeuci**.<br>2. Wyszukaj profil fizjoterapeuty po nazwisku lub specjalizacji.<br>3. Otwórz kartę fizjoterapeuty i kliknij **Umów wizytę**.<br>4. Wybierz dogodną datę i wolną godzinę z kalendarza dostępności.<br>5. Wskaż typ usługi (np. *Konsultacja wstępna*) i zatwierdź rezerwację. |
-| **Oczekiwany rezultat** | 1. Tworzony jest rekord wizyty ze statusem `PENDING_APPROVAL` lub `CONFIRMED`.<br>2. Wizyta pojawia się na liście nadchodzących spotkań w aplikacji pacjenta oraz w kalendarzu fizjoterapeuty.<br>3. Wybrany slot zostaje zablokowany dla innych pacjentów (zapobieganie kolizjom terminów). |
+| **Warunki początkowe** | Pacjent zalogowany w aplikacji mobilnej; terapeuta ma wolne sloty. |
+| **Kroki testowe** | 1. Wyszukaj fizjoterapeutę w zakładce **Specjaliści**.<br>2. Wybierz usługę, wolny termin z grafiku dostępności i zatwierdź zgłoszenie wizyty. |
+| **Oczekiwany rezultat** | 1. Wizyta powstaje ze statusem `PENDING_APPROVAL`.<br>2. Terapeuta może ją zatwierdzić (`POST /therapist/visits/{id}/approve/`) lub odrzucić (`.../reject/`). |
 
 ---
 
@@ -188,12 +204,11 @@ Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla pla
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC012` |
-| **Tytuł** | Wgląd i pobranie dokumentacji medycznej w formacie PDF |
 | **Powiązany UC** | UC-08 |
 | **Rola / Aktor** | Pacjent (`PATIENT`) |
-| **Warunki początkowe** | 1. Pacjent zalogowany w aplikacji mobilnej lub portalu pacjenta.<br>2. Fizjoterapeuta wystawił dokument (np. skierowanie, zalecenia lub wniosek o wyrób medyczny). |
-| **Kroki testowe** | 1. Przejdź do zakładki **Dokumentacja**.<br>2. Zweryfikuj listę wystawionych dokumentów klinicznych.<br>3. Kliknij wybrany dokument, aby otworzyć widok podglądu.<br>4. Kliknij przycisk pobierania pliku PDF. |
-| **Oczekiwany rezultat** | 1. Pacjent ma dostęp wyłącznie do własnych dokumentów medycznych (ochrona przed podatnościami IDOR/BOLA).<br>2. Plik PDF generowany/pobierany jest poprawnie z prawidłowymi nagłówkami `Content-Type: application/pdf`.<br>3. Dokument zawiera pełne dane gabinetu, numer PWZFz terapeuty oraz datę wystawienia. |
+| **Warunki początkowe** | Pacjent zalogowany; terapeuta wgrał plik PDF lub wystawił dokument kliniczny. |
+| **Kroki testowe** | 1. Otwórz zakładkę **Dokumentacja**.<br>2. Pobierz wybrany plik PDF. |
+| **Oczekiwany rezultat** | 1. Pacjent widzi wyłącznie własne dokumenty (`200 OK`).<br>2. Pobieranie zwraca `Content-Type: application/pdf`. |
 
 ---
 
@@ -202,12 +217,11 @@ Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla pla
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC013` |
-| **Tytuł** | Wgląd administratora w pulpit wskaźników analitycznych kliniki (KPI) |
 | **Powiązany UC** | UC-22 |
 | **Rola / Aktor** | Administrator (`ADMIN`) |
-| **Warunki początkowe** | 1. Użytkownik uwierzytelniony z rolą `ADMIN`.<br>2. Otwarty panel webowy pod adresem `/admin`. |
-| **Kroki testowe** | 1. Przejdź do głównego widoku pulpitu administracyjnego `/admin`.<br>2. Zweryfikuj klocki analityczne KPI: łączna liczba pacjentów, liczba fizjoterapeutów, wskaźnik frekwencji (show-up rate %), średnia ocen kliniki.<br>3. Kliknij przycisk odświeżenia danych analitycznych. |
-| **Oczekiwany rezultat** | 1. Żądania analityczne wykonują się ze statusem `200 OK`.<br>2. Interfejs renderuje wykresy i karty wskaźników bez przekroczenia limitów czasowych.<br>3. Próba wejścia na ten sam adres przez konto pacjenta lub fizjoterapeuty skutkuje blokadą `403 Forbidden`. |
+| **Warunki początkowe** | Zalogowany administrator na `/admin`. |
+| **Kroki testowe** | 1. Zweryfikuj karty KPI (użytkownicy, frekwencja, oceny, ćwiczenia).<br>2. Wywołaj ten sam endpoint z konta pacjenta lub terapeuty. |
+| **Oczekiwany rezultat** | 1. Dla `ADMIN`: `200 OK` i poprawne agregaty.<br>2. Dla innych ról: `403 Forbidden`. |
 
 ---
 
@@ -216,46 +230,225 @@ Niniejszy dokument zawiera formalną specyfikację przypadków testowych dla pla
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC014` |
-| **Tytuł** | Blokada konta użytkownika naruszającego regulamin (Deaktywacja) |
 | **Powiązany UC** | UC-23 |
 | **Rola / Aktor** | Administrator (`ADMIN`) |
-| **Warunki początkowe** | 1. Administrator zalogowany w panelu `/admin/users`.<br>2. Na liście użytkowników istnieje aktywne konto testowe. |
-| **Kroki testowe** | 1. Wyszukaj użytkownika po adresie e-mail w wyszukiwarce modułu zarządzania.<br>2. Kliknij opcję przełączenia statusu konta (**Zablokuj konto** / **Deaktywuj**).<br>3. Potwierdź operację w oknie modalnym.<br>4. Sprawdź status konta w tabeli.<br>5. Spróbuj zalogować się na zablokowane konto w osobnym oknie incognito. |
-| **Oczekiwany rezultat** | 1. Serwer ustawia flagę `is_active=False` w tabeli użytkownika.<br>2. Wszystkie aktywne tokeny refresh danego konta zostają natychmiast unieważnione (JWT blacklist).<br>3. Próba logowania na zablokowane konto kończy się błędem `403 Forbidden` z informacją o blokadzie. |
+| **Warunki początkowe** | Administrator na `/admin/users`; istnieje aktywne konto testowe. |
+| **Kroki testowe** | 1. Wyszukaj konto i przełącz jego status na nieaktywny (`PATCH /admin/users/{id}/status/`).<br>2. Spróbuj zalogować się na zablokowane konto. |
+| **Oczekiwany rezultat** | 1. `is_active` zmienia się na `False`, a tokeny refresh trafiają na czarną listę.<br>2. Próba logowania zwraca `403`. |
 
 ---
 
-### TC015 - Moderacja i ukrycie niecenzuralnej opinii pacjenta
+### TC015 - Moderacja i ukrycie opinii pacjenta z rekalkulacją średniej ocen
 
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC015` |
-| **Tytuł** | Moderacja i ukrycie niecenzuralnej opinii pacjenta z rekalkulacją średniej ocen |
 | **Powiązany UC** | UC-27 |
 | **Rola / Aktor** | Administrator (`ADMIN`) |
-| **Warunki początkowe** | 1. Administrator zalogowany w panelu moderacji `/admin/reviews`.<br>2. W systemie istnieje publicznie widoczna opinia wystawiona fizjoterapeucie. |
-| **Kroki testowe** | 1. Odszukaj zgłoszoną opinię na liście recenzji.<br>2. Kliknij przełącznik widoczności opinii (**Ukryj recenzję**).<br>3. Sprawdź zaktualizowany status recenzji w panelu administracyjnym.<br>4. Otwórz publiczny profil ocenianego fizjoterapeuty jako pacjent. |
-| **Oczekiwany rezultat** | 1. Żądanie moderacyjne aktualizuje pole `is_visible=False`.<br>2. Transakcyjny serwis domenowy automatycznie przelicza średnią ocen fizjoterapeuty z wyłączeniem ukrytej opinii.<br>3. Opinia natychmiast znika z profilu fizjoterapeuty widocznego dla pacjentów. |
+| **Warunki początkowe** | Istnieje widoczna opinia przypisana fizjoterapeucie. |
+| **Kroki testowe** | 1. W `/admin/reviews` ukryj wybraną opinię (`PATCH /admin/reviews/{id}/visibility/`).<br>2. Sprawdź profil publiczny fizjoterapeuty. |
+| **Oczekiwany rezultat** | 1. `is_visible` zmienia się na `False`.<br>2. Serwis domenowy przelicza `rating_avg` i `rating_count` z wyłączeniem ukrytej recenzji. |
 
 ---
 
-### TC016 - Wymuszenie konfiguracji 2FA (TOTP Onboarding) dla personelu medycznego i administracji
+### TC016 - Wymuszenie konfiguracji 2FA (TOTP Onboarding) dla personelu
 
 | Pole | Wartość |
 |:---|:---|
 | **ID** | `TC016` |
-| **Tytuł** | Wymuszenie konfiguracji 2FA (TOTP Onboarding) dla personelu medycznego i administracji |
 | **Powiązany UC** | UC-01, UC-03 |
-| **Rola / Aktor** | Fizjoterapeuta (`THERAPIST`) / Administrator (`ADMIN`) |
-| **Warunki początkowe** | 1. Frontend webowy PhysioCare otwarty w przeglądarce.<br>2. Nowo zarejestrowany lub zalogowany użytkownik personelu medycznego bez aktywnego 2FA (`has_mfa = false`, `mfa_required = true`). |
-| **Kroki testowe** | 1. Zaloguj się na konto fizjoterapeuty lub administratora bez skonfigurowanego 2FA.<br>2. Zaobserwuj natychmiastowe wyświetlenie nieodrzucalnego okna modalnego `MFAEnforcementModal` blokującego dostęp do pulpitów medycznych.<br>3. Zeskanuj zaprezentowany kod QR w aplikacji Authenticator (lub skopiuj tajny klucz TOTP).<br>4. Wprowadź wygenerowany 6-cyfrowy kod weryfikacyjny i kliknij **Aktywuj i przejdź dalej**.<br>5. Zweryfikuj krok 2 z prezentacją 10 jednorazowych kodów zapasowych i kliknij **Przejdź do systemu**.<br>6. Wyloguj się i zaloguj ponownie. |
-| **Oczekiwany rezultat** | 1. Użytkownik nie może zamknąć okna konfiguracji 2FA klawiszem ESC ani kliknięciem w tło.<br>2. Endpoint `POST /api/v1/auth/2fa/enable/` zatwierdza kod i generuje kody ratunkowe.<br>3. Po zakończeniu konfiguracji stan sesji aktualizuje `has_mfa = true`, modal znika, a użytkownik uzyskuje pełny dostęp do systemu.<br>4. Przy kolejnym logowaniu system wymaga podania drugiego składnika (TOTP), zabezpieczając konto przed przejęciem. |
+| **Rola / Aktor** | Fizjoterapeuta / Administrator |
+| **Warunki początkowe** | Konto personelu z `has_mfa=false`, `mfa_required=true`. |
+| **Kroki testowe** | 1. Zaloguj się do panelu webowego.<br>2. Zweryfikuj, że `MFAEnforcementModal` blokuje dostęp i nie zamyka się klawiszem `ESC`.<br>3. Zeskanuj kod QR, podaj 6-cyfrowy kod TOTP i zapisz jednorazowe kody zapasowe. |
+| **Oczekiwany rezultat** | 1. `POST /api/v1/auth/2fa/enable/` aktywuje 2FA.<br>2. Kolejne logowanie wymaga kodu TOTP lub kodu zapasowego. |
 
 ---
 
-## Środowisko i narzędzia wykonawcze
+### TC017 - Edycja profilu zawodowego fizjoterapeuty i publiczna wizytówka
 
-* **Backend:** Python 3.12+, Django 6 REST Framework (`http://localhost:8000/api/v1/`)
-* **Frontend Web:** React 19, Vite, TypeScript (`http://localhost:5173`)
-* **Aplikacja Mobilna:** React Native, Expo SDK 57 (Pixel 8 Android Emulator / Expo Web `http://localhost:8081`)
-* **Narzędzia automatyzacji testów:** Vitest, Pytest, Playwright / Chrome DevTools Protocol, ADB Platform Tools
+| Pole | Wartość |
+|:---|:---|
+| **ID** | `TC017` |
+| **Powiązany UC** | UC-16, UC-17 |
+| **Rola / Aktor** | Fizjoterapeuta (`THERAPIST`) / Pacjent (`PATIENT`) |
+| **Warunki początkowe** | Zalogowany fizjoterapeuta w `/profile`. |
+| **Kroki testowe** | 1. Zaktualizuj biogram i listę kursów (`PATCH /therapist/profile/`).<br>2. Pobierz wizytówkę jako pacjent (`GET /therapists/{id}/public/`). |
+| **Oczekiwany rezultat** | 1. Zmiany zapisują się ze statusem `200 OK`.<br>2. Pacjent widzi zaktualizowany biogram, kursy i kwalifikacje. |
+
+---
+
+### TC018 - Wystawienie zlecenia e-ZWM z weryfikacją uprawnień PWZFz
+
+| Pole | Wartość |
+|:---|:---|
+| **ID** | `TC018` |
+| **Powiązany UC** | UC-19 |
+| **Rola / Aktor** | Fizjoterapeuta (`THERAPIST`) |
+| **Warunki początkowe** | Fizjoterapeuta z określonym stopniem kwalifikacji (np. Licencjat vs Specjalista) i aktywny epizod pacjenta. |
+| **Kroki testowe** | 1. Pobierz katalog (`GET /medical-devices/catalog/`).<br>2. Spróbuj wystawić wyrób z grupy zastrzeżonej dla wyższego stopnia niż posiadany.<br>3. Wystaw dozwolony wyrób z 4-cyfrowym kodem odbioru NFZ. |
+| **Oczekiwany rezultat** | 1. Wyrób spoza uprawnień `build_competence_snapshot` jest odrzucany kodem `403`.<br>2. Dozwolony wyrób zapisuje się jako `ISSUED` i pojawia się w `/me/clinical-documents/`. |
+
+---
+
+### TC019 - Orkiestracja powiadomień Push/SMTP i wyciszenie preferencji
+
+| Pole | Wartość |
+|:---|:---|
+| **ID** | `TC019` |
+| **Powiązany UC** | UC-18 |
+| **Rola / Aktor** | System / Pacjent |
+| **Warunki początkowe** | Pacjent ma zarejestrowany token Expo lub e-mail i aktywną preferencję. |
+| **Kroki testowe** | 1. Wywołaj zdarzenie domenowe (np. zatwierdzenie wizyty) przy włączonej preferencji.<br>2. Wyłącz preferencję (`PATCH /me/notification-preferences/`) i powtórz zdarzenie. |
+| **Oczekiwany rezultat** | 1. W kroku 1 powiadomienie trafia do kolejki Push/SMTP bez kodów ICD-10 w treści.<br>2. W kroku 2 system nie wysyła komunikatu. |
+
+---
+
+### TC020 - Buforowanie i synchronizacja ćwiczeń w kolejce offline (Mobile)
+
+| Pole | Wartość |
+|:---|:---|
+| **ID** | `TC020` |
+| **Powiązany UC** | UC-06 |
+| **Rola / Aktor** | Pacjent (`PATIENT`) |
+| **Warunki początkowe** | Aplikacja mobilna w trybie offline (lub test Vitest z mockiem API). |
+| **Kroki testowe** | 1. Odznacz to samo ćwiczenie dwukrotnie w tym samym dniu (`true`, następnie `false`) bez sieci.<br>2. Przywróć połączenie i uruchom `flushOfflineQueue()`. |
+| **Oczekiwany rezultat** | 1. `AsyncMutex` deduplikuje wpisy (w kolejce zostaje 1 aktualna operacja).<br>2. Po synchronizacji API dostaje aktualny stan, a kolejka zostaje opróżniona. |
+
+---
+
+### TC021 - Atomowe wykluczenie kolizji wizyt w warunkach współbieżności
+
+| Pole | Wartość |
+|:---|:---|
+| **ID** | `TC021` |
+| **Powiązany UC** | UC-11 |
+| **Rola / Aktor** | System (PostgreSQL) |
+| **Warunki początkowe** | Terapeuta ma wolny slot w bazie PostgreSQL 16 z rozszerzeniem `btree_gist`. |
+| **Kroki testowe** | 1. Wyślij równolegle 10 wątków próbujących zapisać wizytę na dokładnie ten sam przedział czasowy u tego samego terapeuty. |
+| **Oczekiwany rezultat** | 1. Ograniczenie `ExclusionConstraint` przepuszcza dokładnie 1 transakcję.<br>2. Pozostałe 9 wątków zostaje wycofanych (`IntegrityError` / `409 Conflict`). |
+
+---
+
+### TC022 - Ochrona przed atakiem BOLA/IDOR na epizody leczenia
+
+| Pole | Wartość |
+|:---|:---|
+| **ID** | `TC022` |
+| **Powiązany UC** | UC-12, UC-08 |
+| **Rola / Aktor** | Fizjoterapeuta B (`THERAPIST`) |
+| **Warunki początkowe** | Epizod utworzony przez Fizjoterapeutę A; Fizjoterapeuta B ma aktywną relację z tym samym pacjentem. |
+| **Kroki testowe** | 1. Fizjoterapeuta B pobiera epizod (`GET /api/v1/episodes/{id}/`).<br>2. Fizjoterapeuta B próbuje zmodyfikować ten epizod (`PATCH /api/v1/episodes/{id}/`). |
+| **Oczekiwany rezultat** | 1. Odczyt `GET` zwraca `200 OK` z flagą `is_read_only: true`.<br>2. Próba modyfikacji `PATCH` zostaje zablokowana kodem `403 Forbidden`. |
+
+---
+
+### TC023 - Izolacja plików medycznych (CSP Sandbox) i throttling
+
+| Pole | Wartość |
+|:---|:---|
+| **ID** | `TC023` |
+| **Powiązany UC** | UC-08, UC-09 |
+| **Rola / Aktor** | Pacjent / Użytkownik |
+| **Warunki początkowe** | W bazie istnieje załącznik `MedicalDocument` typu PDF. |
+| **Kroki testowe** | 1. Pobierz plik przez `GET /api/v1/{id}/download/`.<br>2. Sprawdź konfigurację klas throttling na widokach eksportu i uploadu. |
+| **Oczekiwany rezultat** | 1. Odpowiedź zawiera nagłówki `Content-Security-Policy: sandbox; default-src 'none'` oraz `X-Content-Type-Options: nosniff`.<br>2. Przekroczenie limitu zapytań na wrażliwych endpointach zwraca `429 Too Many Requests`. |
+
+---
+
+### TC024 - Inspekcja surowego SQL dla szyfrowania Fernet (PESEL)
+
+| Pole | Wartość |
+|:---|:---|
+| **ID** | `TC024` |
+| **Powiązany UC** | UC-02, UC-12 |
+| **Rola / Aktor** | System |
+| **Warunki początkowe** | Zapisany profil pacjenta z numerem PESEL (np. `92071304259`). |
+| **Kroki testowe** | 1. Omiń Django ORM i wykonaj surowe zapytanie `SELECT pesel FROM patient_profiles WHERE id = %s`. |
+| **Oczekiwany rezultat** | 1. Zwrócona wartość nie jest jawnym tekstem.<br>2. Zaczyna się od prefiksu szyfrogramu Fernet (`gAAAAA`). |
+
+---
+
+### TC025 - Zbiorczy nadzór nad harmonogramami kliniki
+
+| Pole | Wartość |
+|:---|:---|
+| **ID** | `TC025` |
+| **Powiązany UC** | UC-25 |
+| **Rola / Aktor** | Administrator (`ADMIN`) |
+| **Warunki początkowe** | Zalogowany administrator w `/admin/schedules`. |
+| **Kroki testowe** | 1. Wybierz zakres dat i przefiltruj harmonogram po wybranym fizjoterapeucie. |
+| **Oczekiwany rezultat** | 1. `GET /api/v1/admin/scheduling/overview/` zwraca `200 OK` ze slotami dostępności i wizytami w podziale na statusy. |
+
+---
+
+### TC026 - Monitorowanie zespołu fizjoterapeutów i uprawnień PWZFz
+
+| Pole | Wartość |
+|:---|:---|
+| **ID** | `TC026` |
+| **Powiązany UC** | UC-26 |
+| **Rola / Aktor** | Administrator (`ADMIN`) |
+| **Warunki początkowe** | Zalogowany administrator w `/admin/therapists`. |
+| **Kroki testowe** | 1. Otwórz listę statystyk personelu (`GET /api/v1/admin/therapists/stats/`). |
+| **Oczekiwany rezultat** | 1. Tabela prezentuje numery PWZFz, kwalifikacje, staż, liczby wizyt oraz średnie ocen. |
+
+---
+
+### TC027 - Eksport danych RODO (art. 15) i anonimizacja konta z retencją
+
+| Pole | Wartość |
+|:---|:---|
+| **ID** | `TC027` |
+| **Powiązany UC** | UC-09, UC-21, UC-24 |
+| **Rola / Aktor** | Pacjent / Administrator |
+| **Warunki początkowe** | Aktywne konto pacjenta z historią wizyt i epizodów. |
+| **Kroki testowe** | 1. Wywołaj `POST /api/v1/me/data-export/`.<br>2. Złóż wniosek o usunięcie konta (`POST /api/v1/me/account-deletion-request/`) i zatwierdź go w panelu admina (`POST /api/v1/admin/privacy/requests/{id}/process/`). |
+| **Oczekiwany rezultat** | 1. Eksport zwraca komplet danych pacjenta w JSON.<br>2. Po anonimizacji e-mail ma postać `deleted-{uuid}@deleted.invalid`, tokeny JWT/Expo są unieważnione, a rekordy medyczne zostają zachowane bez powiązania z tożsamością. |
+
+---
+
+### TC028 - Wystawienie zweryfikowanej opinii po wizycie i odpowiedź terapeuty
+
+| Pole | Wartość |
+|:---|:---|
+| **ID** | `TC028` |
+| **Powiązany UC** | UC-27 |
+| **Rola / Aktor** | Pacjent (`PATIENT`) / Fizjoterapeuta (`THERAPIST`) |
+| **Warunki początkowe** | Wizyta o statusie `COMPLETED` bez wystawionej opinii. |
+| **Kroki testowe** | 1. Pacjent wystawia ocenę 1-5 (`POST /api/v1/visits/{id}/review/`).<br>2. Fizjoterapeuta dodaje oficjalną odpowiedź (`POST /api/v1/reviews/{id}/reply/`). |
+| **Oczekiwany rezultat** | 1. Opinia zapisuje się w relacji 1:1 z wizytą i aktualizuje średnią ocen terapeuty.<br>2. Próba wystawienia drugiej opinii dla tej samej wizyty jest blokowana. |
+
+---
+
+### TC029 - Zarządzanie profilem administratora i ustawieniami bezpieczeństwa
+
+| Pole | Wartość |
+|:---|:---|
+| **ID** | `TC029` |
+| **Powiązany UC** | UC-28, UC-29 |
+| **Rola / Aktor** | Administrator (`ADMIN`) |
+| **Warunki początkowe** | Zalogowany administrator na `/admin/profile` i `/admin/settings`. |
+| **Kroki testowe** | 1. Zmień imię i nazwisko (`PATCH /api/v1/auth/me/`).<br>2. Zweryfikuj status 2FA (`GET /api/v1/auth/2fa/status/`) i zmień hasło (`POST /api/v1/auth/password-change/`). |
+| **Oczekiwany rezultat** | 1. Dane profilu aktualizują się natychmiast.<br>2. Zmiana hasła unieważnia dotychczasowe sesje. |
+
+---
+
+### TC030 - Dostęp do webowego portalu pacjenta i pobieranie APK
+
+| Pole | Wartość |
+|:---|:---|
+| **ID** | `TC030` |
+| **Powiązany UC** | UC-30 |
+| **Rola / Aktor** | Pacjent (`PATIENT`) |
+| **Warunki początkowe** | Pacjent loguje się przez formularz webowy `/login`. |
+| **Kroki testowe** | 1. Zaloguj się na konto pacjenta w przeglądarce.<br>2. Zweryfikuj przekierowanie na `/patient-portal` oraz obecność przycisku pobierania Android APK. |
+| **Oczekiwany rezultat** | 1. Portal wyświetla dane zalogowanego pacjenta i link do paczki APK.<br>2. Układ zachowuje czytelność na ekranach mobilnych (brak poziomego przewijania przy 320 px). |
+
+---
+
+## Środowisko wykonawcze
+
+- **Backend:** Python 3.12+, Django 6, Django REST Framework (`http://localhost:8000/api/v1/`)
+- **Frontend Web:** React 19, Vite 8, TypeScript 6 (`http://localhost:5173`)
+- **Aplikacja Mobilna:** React Native 0.86, Expo SDK 57 (`http://localhost:8081` / Samsung Galaxy S24 FE / Google Pixel 8 AVD)
+- **Narzędzia:** Pytest, `pytest-cov`, Vitest, React Testing Library, Postman / Newman

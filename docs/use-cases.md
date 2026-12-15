@@ -1,15 +1,15 @@
 # Przypadki użycia - PhysioCare
 
-Rysunek: [diagrams/use-cases.drawio](diagrams/use-cases.drawio)
+Diagram: [diagrams/use-cases.drawio](diagrams/use-cases.drawio)
 
 ## Aktorzy
 
-| Aktor | Opis |
-|-------|------|
-| **Pacjent** | Korzysta z aplikacji mobilnej oraz webowego portalu pacjenta (instrukcja, dystrybucja APK) |
-| **Fizjoterapeuta** | Korzysta z klinicznego panelu webowego (harmonogram, pacjenci, dokumentacja, ćwiczenia) |
-| **Administrator** | Korzysta z webowego panelu administracyjnego (nadzór, analityka, użytkownicy, grafiki, moderacja, audyt) |
-| **System** | Automatyczne procesy (powiadomienia, ochrona botowa reCAPTCHA, retencja RODO, synchronizacja) |
+| ID | Aktor | Opis |
+|----|-------|------|
+| `AKT_PACJ` | **Pacjent** | Korzysta z natywnej aplikacji mobilnej (Android) oraz pomocniczego portalu webowego (`/patient-portal`) |
+| `AKT_FIZJO` | **Fizjoterapeuta** | Korzysta z klinicznego panelu webowego (harmonogram, kartoteka pacjentów, mapa bólu, e-ZWM, ćwiczenia) |
+| `AKT_ADM` | **Administrator merytoryczny** | Korzysta z panelu administracyjnego `/admin` (KPI, użytkownicy, grafiki, weryfikacja PWZFz, moderacja opinii, wnioski RODO) |
+| `AKT_SYS` | **System** | Procesy automatyczne (harmonogram powiadomień Push/SMTP, strumień SSE, reCAPTCHA, synchronizacja offline, retencja RODO) |
 
 ---
 
@@ -17,12 +17,13 @@ Rysunek: [diagrams/use-cases.drawio](diagrams/use-cases.drawio)
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Pacjent / Fizjoterapeuta / Administrator |
-| Cel | Uzyskanie dostępu do własnego konta |
-| Warunki wstępne | Konto istnieje w systemie |
-| Przebieg | 1. Użytkownik podaje e-mail i hasło. 2. System sprawdza dane. 3. Wystawia JWT (cookie i/lub body). |
-| Warunki końcowe | Sesja aktywna, przekierowanie do pulpitu |
-| Wyjątki | E1: Błędne dane -> 401. E2: Konto nieaktywne -> 403. |
+| Aktorzy | Pacjent, Fizjoterapeuta, Administrator |
+| Priorytet | Krytyczny |
+| Cel | Uwierzytelnienie w systemie za pomocą e-maila i hasła lub Google OAuth 2.0 (dla pacjentów) oraz uzyskanie sesji JWT |
+| Warunki początkowe | Konto istnieje w systemie, jest aktywne (`is_active=True`) i ma zweryfikowany adres e-mail |
+| Przebieg główny | 1. Użytkownik podaje e-mail i hasło (lub token Google ID). 2. System weryfikuje dane (PBKDF2-SHA256) oraz token reCAPTCHA. 3. Dla ról `THERAPIST` i `ADMIN` weryfikuje drugi składnik 2FA TOTP (RFC 6238). 4. Wystawia parę tokenów JWT (access 15 min, refresh 7 dni z rotacją) w ciasteczkach `HttpOnly` (web) lub JSON (mobile/SecureStore). |
+| Wyjątki | E1: Błędne dane -> `401`. E2: Brak weryfikacji e-mail lub konto zablokowane -> `403`. E3: Przekroczony limit prób -> `429`. |
+| Warunki końcowe | Sesja aktywna, przekierowanie do właściwego panelu roli |
 
 ---
 
@@ -30,23 +31,13 @@ Rysunek: [diagrams/use-cases.drawio](diagrams/use-cases.drawio)
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Pacjent |
-| Cel | Założenie konta z wymaganymi zgodami RODO |
-| Warunki wstępne | Brak konta o danym e-mailu |
-| Przebieg | 1. Pacjent wypełnia formularz (imię, nazwisko, e-mail, hasło). 2. Zaznacza zgody wymagane (regulamin, dane medyczne). 3. Przycisk aktywny dopiero po zgodach. 4. System tworzy User + PatientProfile. |
-| Warunki końcowe | Konto utworzone, zgody zapisane z datą |
-| Wyjątki | E1: E-mail zajęty -> 409. E2: Brak zgód -> 400. |
-
----
-
-## UC-20 - Wybór i zarządzanie fizjoterapeutami (N:M)
-
-| Pole | Wartość |
-|------|---------|
-| Aktor | Pacjent |
-| Cel | Przeglądanie listy własnych fizjoterapeutów oraz wyszukiwanie i dodawanie nowych z bazy |
-| Przebieg | 1. Pacjent przechodzi do zakładki **Specjaliści**. 2. Widzi listę aktualnie powiązanych fizjoterapeutów („Moi fizjoterapeuci”). 3. Może wyszukać nowego fizjoterapeutę w bazie (po nazwisku lub lokalizacji). 4. Kliknięcie „Dodaj” tworzy relację `PatientTherapistLink`. 5. Umówienie pierwszej wizyty u nowego fizjoterapeuty również automatycznie dodaje go do listy pacjenta. |
-| Warunki końcowe | Pacjent może umawiać wizyty u wybranych fizjoterapeutów i przeglądać ich profile. |
+| Aktorzy | Pacjent |
+| Priorytet | Krytyczny |
+| Cel | Założenie konta pacjenta z wymaganymi zgodami RODO i powiązaniem z wybranym fizjoterapeutą |
+| Warunki początkowe | Brak konta o podanym adresie e-mail; istnieje aktywny profil fizjoterapeuty (`therapist_id`) |
+| Przebieg główny | 1. Pacjent wypełnia formularz (imię, nazwisko, e-mail, hasło, `therapist_id`). 2. Zaznacza wymagane zgody (`terms`, `medical_data`). 3. Przycisk rejestracji odblokowuje się po zaznaczeniu zgód. 4. System tworzy `CustomUser` (`PATIENT`), `PatientProfile`, relację `PatientTherapistLink` oraz rekordy `Consent` ze znacznikiem czasu i wysyła 6-cyfrowy kod weryfikacji e-mail. |
+| Wyjątki | E1: E-mail zajęty -> `400/409`. E2: Brak wymaganych zgód -> `400`. E3: Słabe hasło -> `400`. |
+| Warunki końcowe | Konto utworzone, oczekuje na weryfikację adresu e-mail (chyba że logowanie przez Google) |
 
 ---
 
@@ -54,19 +45,27 @@ Rysunek: [diagrams/use-cases.drawio](diagrams/use-cases.drawio)
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Fizjoterapeuta |
-| Cel | Założenie konta gabinetu z weryfikacją PWZFz |
-| Przebieg | 1. Formularz z numerem PWZFz i oświadczeniem. 2. System tworzy User (THERAPIST) + TherapistProfile. |
-| Wyjątki | E1: PWZFz już zarejestrowany -> 409. |
+| Aktorzy | Fizjoterapeuta |
+| Priorytet | Wysoki |
+| Cel | Założenie konta personelu medycznego z podaniem numeru PWZFz i oświadczeniem zawodowym |
+| Warunki początkowe | Brak konta dla podanego e-maila i numeru PWZFz |
+| Przebieg główny | 1. Specjalista wypełnia dane osobowe, podaje 5-cyfrowy numer PWZFz oraz akceptuje oświadczenie zawodowe (`pwzf_declaration`). 2. System waliduje format PWZFz i tworzy `CustomUser` (`THERAPIST`) oraz `TherapistProfile`. 3. Przy pierwszym logowaniu do panelu webowego wymusza konfigurację 2FA TOTP (`MFAEnforcementModal`). |
+| Wyjątki | E1: Numer PWZFz lub e-mail już istnieje -> `400/409`. E2: Brak deklaracji PWZFz -> `400`. |
+| Warunki końcowe | Konto utworzone i zabezpieczone wymogiem 2FA |
 
 ---
 
-## UC-04 - Reset hasła
+## UC-04 - Reset i zmiana hasła
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Pacjent / Fizjoterapeuta |
-| Przebieg | 1. Żądanie linku na e-mail. 2. Kliknięcie linku z tokenem. 3. Ustawienie nowego hasła. |
+| Aktorzy | Pacjent, Fizjoterapeuta, Administrator |
+| Priorytet | Wysoki |
+| Cel | Bezpieczne odzyskanie dostępu do konta lub zmiana hasła przez zalogowanego użytkownika |
+| Warunki początkowe | Konto istnieje i jest aktywne (z lokalnym hasłem, nie konto tylko-Google) |
+| Przebieg główny | 1. Użytkownik żąda resetu (`POST /auth/password-reset/request/`). 2. System wysyła na e-mail 6-cyfrowy kod jednorazowy. 3. Użytkownik weryfikuje kod (`.../verify/`) i otrzymuje krótkotrwały `reset_token`. 4. Ustawia nowe hasło (`.../confirm/`). 5. System zmienia hasło i wpisuje aktywne tokeny refresh na czarną listę. |
+| Wyjątki | E1: Konto tylko-Google -> `400 AUTH_023`. E2: Błędny/wygasły kod lub token -> `400 AUTH_028`. |
+| Warunki końcowe | Hasło zaktualizowane, poprzednie sesje unieważnione |
 
 ---
 
@@ -74,69 +73,97 @@ Rysunek: [diagrams/use-cases.drawio](diagrams/use-cases.drawio)
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Pacjent |
-| Cel | Szybki podgląd terapii |
-| Przebieg | 1. Karta najbliższej wizyty. 2. Lista ćwiczeń na dziś. 3. Skrót do historii leczenia. |
+| Aktorzy | Pacjent |
+| Priorytet | Wysoki |
+| Cel | Szybki podgląd najbliższej wizyty, codziennego planu ćwiczeń i wskaźnika realizacji zaleceń |
+| Warunki początkowe | Pacjent zalogowany w aplikacji mobilnej |
+| Przebieg główny | 1. Aplikacja pobiera listę wizyt (`GET /me/visits/?status=upcoming`) oraz ćwiczenia na dziś (`GET /me/exercises/today/`). 2. Wyświetla kartę najbliższego spotkania, pasek postępu sumienności (compliance %) z ostatnich 7 dni oraz listę zadań ruchowych. |
+| Wyjątki | E1: Brak połączenia sieciowego -> odczyt z lokalnej pamięci podręcznej offline. |
+| Warunki końcowe | Pacjent ma wgląd w bieżący plan dnia i najbliższą wizytę |
 
 ---
 
-## UC-06 - Oznaczenie wykonania ćwiczenia (compliance)
+## UC-06 - Rejestracja wykonania ćwiczenia i synchronizacja offline
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Pacjent |
-| Cel | Raportowanie realizacji zaleceń domowych |
-| Przebieg | 1. Kliknięcie ćwiczenia na pulpicie. 2. System zapisuje ExerciseCompletion na dziś. 3. UI: haczyk + przekreślenie. |
-| Powiązanie | Ćwiczenie musi być przypisane przez terapeutę (UC-15). |
+| Aktorzy | Pacjent |
+| Priorytet | Krytyczny |
+| Cel | Raportowanie realizacji zaleceń domowych przez pacjenta, także przy braku połączenia internetowego |
+| Warunki początkowe | Pacjent posiada aktywne przypisanie ćwiczenia (`ExerciseAssignment`) obejmujące bieżącą datę |
+| Przebieg główny | 1. Pacjent otwiera zakładkę ćwiczeń i zapoznaje się z instrukcją wideo lub PDF. 2. Klika przycisk „Oznacz jako wykonane”. 3. Aplikacja wysyła `POST /api/v1/me/exercise-completions/`. 4. Serwer zapisuje `ExerciseCompletion` i zwraca `201 Created`. 5. Interfejs aktualizuje pasek postępu. |
+| Wyjątki / Alternatywne | A1 (Offline): Przy braku sieci `AsyncMutex` zapisuje operację w kolejce lokalnej z deduplikacją dla tej samej pary `(assignmentId, completedOn)`, a interfejs optymistycznie oznacza wykonanie; po powrocie sieci kolejka automatycznie synchronizuje się z API. E1: Próba dodania duplikatu na ten sam dzień -> ograniczenie unikalności zapobiega powielaniu wpisów. |
+| Warunki końcowe | Wykonanie ćwiczenia utrwalone na serwerze lub w kolejce, wskaźnik compliance zaktualizowany |
 
 ---
 
-## UC-07 - Przegląd i zarządzanie wizytami (pacjent)
+## UC-07 - Przegląd i rezerwacja wizyt przez pacjenta
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Pacjent |
-| Przebieg | 1. Zakładka nadchodzące / zakończone. 2. Wybór wolnego terminu z udostępnionego grafiku fizjoterapeuty. 3. Rezerwacja wizyty (status `PENDING_APPROVAL`). 4. Opcjonalnie: zmiana terminu (modal), odwołanie z potwierdzeniem. |
-| Wyjątki | E1: Kolizja terminów -> 409. E2: Wybrany termin nie mieści się w aktywnych slotach dostępności fizjoterapeuty -> 400 Bad Request. |
+| Aktorzy | Pacjent |
+| Priorytet | Krytyczny |
+| Cel | Przeglądanie nadchodzących i archiwalnych wizyt, samoobsługowa rezerwacja terminu oraz zmiana lub odwołanie wizyty |
+| Warunki początkowe | Pacjent zalogowany; wybrany fizjoterapeuta posiada aktywne sloty dostępności |
+| Przebieg główny | 1. Pacjent wybiera specjalistę, typ terapii z cennika oraz wolny termin z podglądu dostępności (`GET /therapists/{id}/available-slots/`). 2. Wysyła zgłoszenie (`POST /me/visits/`) z opcjonalną notatką przedwizytową. 3. System tworzy wizytę ze statusem `PENDING_APPROVAL` (do akceptacji przez terapeutę) i emituje zdarzenie SSE. 4. W zakładkach Nadchodzące / Archiwum pacjent może też zmienić termin (`PATCH /visits/{id}/reschedule/`) lub odwołać wizytę (`POST /visits/{id}/cancel/`). |
+| Wyjątki | E1: Kolizja terminów (GiST `ExclusionConstraint`) -> `409 Conflict`. E2: Termin poza grafikiem dostępności terapeuty -> `400 Bad Request`. |
+| Warunki końcowe | Zgłoszenie wizyty zapisane, slot zablokowany przed podwójną rezerwacją |
 
 ---
 
-## UC-08 - Pobranie dokumentacji medycznej
+## UC-08 - Pobranie dokumentacji medycznej i zleceń
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Pacjent |
-| Przebieg | 1. Zakładka **Dokumentacja**. 2. Lista dokumentów klinicznych (kierowanie, wyroby, Recepta na Ruch, odmowy) oraz PDF-ów - widocznych automatycznie po wystawieniu przez terapeutę. 3. Szczegóły wpisu / otwarcie PDF. Dla wyrobów: opcjonalny 4-cyfrowy kod odbioru e-ZWM + disclaimer (model P1/NFZ). |
-| Bezpieczeństwo | Tylko dokumenty przypisane do zalogowanego pacjenta. |
-| Uwagi | Fizjoterapeuta nie wykonuje osobnego kroku „wyślij”; wystawienie w karcie pacjenta = publikacja dla pacjenta. Szkice (`DRAFT`) wyrobów / Recepty na Ruch nie są widoczne. Kod dostępu to kopia informacyjna z NFZ - PhysioCare nie wystawia formalnego e-ZWM ani recept na leki. |
+| Aktorzy | Pacjent |
+| Priorytet | Wysoki |
+| Cel | Wgląd wyłącznie do odczytu we własną dokumentację kliniczną, zlecenia wyrobów medycznych (e-ZWM) i pliki PDF |
+| Warunki początkowe | Pacjent zalogowany; terapeuta wystawił dokument lub plik w karcie pacjenta |
+| Przebieg główny | 1. Pacjent otwiera zakładkę Dokumentacja (`GET /me/clinical-documents/`). 2. Przegląda automatycznie udostępnione wpisy: kierowania diagnostyczne, zlecenia wyrobów e-ZWM (wraz z opcjonalnym 4-cyfrowym kodem odbioru NFZ), Receptę na Ruch, odmowy zleceń oraz pliki PDF. 3. Pobiera plik PDF przez autoryzowany endpoint (`GET /{id}/download/`) z nagłówkami `Content-Security-Policy: sandbox; default-src 'none'` i `X-Content-Type-Options: nosniff`. |
+| Wyjątki | E1: Próba pobrania cudzego dokumentu -> `403/404`. Szkice (`DRAFT`) nie są widoczne dla pacjenta. |
+| Warunki końcowe | Pacjent zapoznał się z dokumentacją lub pobrał zabezpieczony plik PDF |
 
 ---
 
-## UC-09 - Zarządzanie zgodami i danymi osobowymi
+## UC-09 - Zarządzanie zgodami RODO i eksport danych
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Pacjent |
-| Przebieg | 1. Zgody wymagane - tylko podgląd daty. 2. Zgody opcjonalne - przełączniki. 3. Eksport danych / wniosek o usunięcie konta. |
+| Aktorzy | Pacjent |
+| Priorytet | Wysoki |
+| Cel | Podgląd zgód wymaganych, przełączanie zgód opcjonalnych oraz realizacja prawa dostępu do danych (art. 15 RODO) |
+| Warunki początkowe | Pacjent zalogowany w ustawieniach prywatności |
+| Przebieg główny | 1. Pacjent przegląda daty udzielenia zgód wymaganych (`GET /me/consents/`). 2. Włącza lub wyłącza zgody opcjonalne (`MARKETING_OPTIONAL`, `RESEARCH_OPTIONAL` przez `PATCH /me/consents/optional/`). 3. Może pobrać kompletny eksport własnych danych w JSON (`POST /me/data-export/`). |
+| Wyjątki | E1: Przekroczony limit eksportów (`ExportRateThrottle`) -> `429`. |
+| Warunki końcowe | Zgody zaktualizowane z rejestrem czasu lub eksport danych dostarczony |
 
 ---
 
-## UC-10 - Przegląd pulpitu terapeuty
+## UC-10 - Przegląd pulpitu fizjoterapeuty
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Fizjoterapeuta |
-| Przebieg | Widgety: liczba wizyt, nowi pacjenci, przypisane ćwiczenia. Lista najbliższych wizyt -> przejście do karty pacjenta. |
+| Aktorzy | Fizjoterapeuta |
+| Priorytet | Średni |
+| Cel | Podgląd dziennych statystyk gabinetu i listy najbliższych wizyt |
+| Warunki początkowe | Fizjoterapeuta zalogowany w panelu webowym z aktywnym 2FA |
+| Przebieg główny | 1. Panel pobiera statystyki (`GET /therapist/dashboard/stats/`) oraz nadchodzące wizyty (`GET /therapist/visits/?upcoming=1`). 2. Wyświetla kafelki z liczbą dzisiejszych wizyt, aktywnych pacjentów i przypisanych planów ćwiczeń oraz skróty do kart pacjentów. |
+| Wyjątki | E1: Brak autoryzacji roli `THERAPIST` -> `403`. |
+| Warunki końcowe | Specjalista ma bieżący przegląd pracy gabinetu |
 
 ---
 
-## UC-11 - Zarządzanie harmonogramem i dostępnością
+## UC-11 - Harmonogramowanie wizyt i zarządzanie dostępnością
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Fizjoterapeuta |
-| Przebieg | 1. Widok dzienny z nawigacją dat. 2. Zarządzanie grafikiem pracy (`/therapist/availabilities/`): dodawanie slotów cyklicznych tygodniowych (np. Pon 08:00-16:00) lub jednorazowych. 3. Dodanie wizyty (+ lub klik slotu). 4. Drag & drop zmiany godziny. 5. Automatyczny kolor wg typu terapii. |
-| Wyjątki | E1: Kolizja terminów wizyt -> 409. E2: Nieprawidłowy przedział czasowy slotu -> 400. |
+| Aktorzy | Fizjoterapeuta, Pacjent |
+| Priorytet | Krytyczny |
+| Cel | Konfiguracja grafiku pracy oraz planowanie bezkolizyjnych wizyt w oparciu o indeksy GiST PostgreSQL |
+| Warunki początkowe | Fizjoterapeuta zalogowany; zdefiniowane typy terapii i sloty dostępności |
+| Przebieg główny | 1. Fizjoterapeuta definiuje cykliczne lub jednorazowe sloty dostępności (`POST /therapist/availabilities/`) oraz typy terapii (`POST /therapist/therapy-types/`). 2. Tworzy wizytę z wybranym pacjentem, typem terapii i przedziałem czasowym (`POST /therapist/visits/`) lub zmienia jej termin metodą drag & drop (`PATCH /therapist/visits/{id}/`). 3. Ograniczenie `ExclusionConstraint` w PostgreSQL weryfikuje brak nakładania się wizyt nieanulowanych dla tego samego terapeuty. 4. Baza zatwierdza transakcję, a serwer emituje zdarzenie SSE do panelu webowego i aplikacji mobilnej. |
+| Wyjątki | E1: Wykrycie kolizji w warunkach wyścigu -> `IntegrityError` -> `409 Conflict`. E2: Termin poza aktywną dostępnością -> `400 Bad Request`. |
+| Warunki końcowe | Wizyta zapisana w tabeli `visits`, kalendarz zsynchronizowany przez SSE |
 
 ---
 
@@ -144,74 +171,126 @@ Rysunek: [diagrams/use-cases.drawio](diagrams/use-cases.drawio)
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Fizjoterapeuta |
-| Przebieg | 1. Wyszukiwarka pacjentów. 2. Wybór epizodu lub „+ Nowy epizod” (ICD-10). 3. Zmiana statusu epizodu. 4. Notatka z wizyty (tekst / załącznik). |
-| Warunek | Dokumentacja starego epizodu nie miesza się z nowym. |
+| Aktorzy | Fizjoterapeuta |
+| Priorytet | Krytyczny |
+| Cel | Prowadzenie Elektronicznej Dokumentacji Medycznej (EDM) w wyodrębnionych epizodach leczenia |
+| Warunki początkowe | Fizjoterapeuta posiada aktywną relację z pacjentem (`PatientTherapistLink`) |
+| Przebieg główny | 1. Specjalista wyszukuje pacjenta i otwiera jego kartę (`GET /patients/{id}/`). 2. Tworzy nowy epizod leczenia (`POST /patients/{id}/episodes/`) z kodem ICD-10 i diagnozą funkcjonalną. 3. Dodaje chronologiczne notatki z wizyt (`POST /episodes/{id}/notes/`), rekomendacje diagnostyczne, skierowania Recepta na Ruch oraz zamyka epizod po zakończeniu terapii. |
+| Wyjątki | E1: Próba edycji zamkniętego epizodu lub epizodu innego terapeuty -> `403 Forbidden` (obcy terapeuta z aktywną relacją ma tylko wgląd do odczytu). |
+| Warunki końcowe | Dokumentacja zapisana z szyfrowaniem Fernet pól wrażliwych |
 
 ---
 
-## UC-13 - Mapa ciała (Diagnostic Mapper)
+## UC-13 - Interaktywna mapa ciała i rejestracja punktów bólowych (VAS)
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Fizjoterapeuta |
-| Przebieg | 1. Przełącznik przód/tył. 2. Zapisane regiony widać na sylwetce (kolor = VAS). 3. Klik regionu -> panel VAS, charakter bólu i cele leczenia. 4. Zapisz / Zaktualizuj / Usuń. |
+| Aktorzy | Fizjoterapeuta |
+| Priorytet | Krytyczny |
+| Cel | Wizualne dokumentowanie lokalizacji, natężenia (VAS 0-10), charakteru bólu oraz celów tkankowych na modelu sylwetki |
+| Warunki początkowe | Fizjoterapeuta zalogowany; pacjent posiada otwarty epizod leczenia |
+| Przebieg główny | 1. Terapeuta wybiera widok sylwetki (przód lub tył) i klika wybrany region anatomiczny. 2. W panelu diagnostycznym ustala natężenie bólu na suwaku VAS (0-10), zaznacza charakter bólu oraz docelowe struktury tkankowe (staw, mięsień, tkanki miękkie). 3. Wysyła żądanie `POST /api/v1/episodes/{id}/body-pain/`. 4. System waliduje zakres `0-10` (`CheckConstraint`), szyfruje pola tekstowe algorytmem Fernet i zapisuje `BodyAreaPain`. 5. Sylwetka aktualizuje kolor regionu zgodnie z gradientem VAS. |
+| Scenariusze alternatywne | A1: Wybrany region ma już wpis -> system ładuje parametry i pozwala na aktualizację (`PATCH`) lub usunięcie (`DELETE`). |
+| Wyjątki | E1: Wartość VAS spoza zakresu 0-10 -> `400 Bad Request`. E2: Epizod zamknięty -> `403 Forbidden`. |
+| Warunki końcowe | Punkt bólowy zapisany w bazie z zaszyfrowaną charakterystyką |
 
 ---
 
-## UC-14 - Zarządzanie wizytą z karty pacjenta
+## UC-14 - Zarządzanie wizytą i akceptacja próśb pacjentów
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Fizjoterapeuta |
-| Przebieg | Menu: przenieś termin, edytuj rodzaj/czas, odwołaj (z powodem). |
+| Aktorzy | Fizjoterapeuta |
+| Priorytet | Wysoki |
+| Cel | Obsługa zgłoszeń `PENDING_APPROVAL`, zmiana statusu wizyty oraz odwoływanie z podaniem powodu |
+| Warunki początkowe | Wizyta istnieje w harmonogramie fizjoterapeuty |
+| Przebieg główny | 1. Terapeuta otwiera szczegóły wizyty w kalendarzu lub karcie pacjenta. 2. Zatwierdza zgłoszenie pacjenta (`POST /therapist/visits/{id}/approve/`, zmiana na `SCHEDULED`) lub je odrzuca (`POST .../reject/` z zaszyfrowanym powodem). 3. Po odbyciu spotkania oznacza status `COMPLETED` lub `NO_SHOW` i dodaje podsumowanie dla pacjenta. |
+| Wyjątki | E1: Nieuprawniony terapeuta -> `403/404`. |
+| Warunki końcowe | Status wizyty zaktualizowany, pacjent otrzymuje powiadomienie i aktualizację SSE |
 
 ---
 
-## UC-15 - Baza ćwiczeń i przypisanie
+## UC-15 - Baza ćwiczeń rehabilitacyjnych i przypisanie planu domowego
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Fizjoterapeuta |
-| Przebieg | 1. Filtrowanie kategorii. 2. Dodanie ćwiczenia (mp4/PDF). 3. Przypisanie: pacjent, dawkowanie, okres -> „Wyślij do aplikacji”. |
+| Aktorzy | Fizjoterapeuta |
+| Priorytet | Wysoki |
+| Cel | Zarządzanie katalogiem wideo/PDF oraz przypisywanie spersonalizowanych planów ćwiczeń bez nakładania zakresów dat |
+| Warunki początkowe | Pacjent i ćwiczenie istnieją w bazie |
+| Przebieg główny | 1. Fizjoterapeuta filtruje katalog (`GET /therapist/exercises/`) według typu, okolicy ciała, mięśnia lub kontuzji albo dodaje nowe ćwiczenie z plikiem `.mp4`/`.pdf` (`POST /therapist/exercises/`). 2. Wybiera opcję przypisania do pacjenta (`POST /therapist/exercise-assignments/`), podaje powiązany epizod, dawkowanie oraz przedział dat (`start_date`, `end_date`). 3. Baza sprawdza brak nakładających się przypisań tego samego ćwiczenia (`ExclusionConstraint` na `DATERANGE`). 4. Zapisuje plan i wysyła powiadomienie Push oraz sygnał SSE. |
+| Wyjątki | E1: Nakładający się zakres dat tego samego ćwiczenia -> `400/409`. E2: Brak wymaganego pliku przy tworzeniu ćwiczenia -> `400 FILE_REQUIRED`. |
+| Warunki końcowe | Plan treningowy widoczny w aplikacji mobilnej pacjenta |
 
 ---
 
-## UC-16 - Profil fizjoterapeuty
+## UC-16 - Zarządzanie profilem zawodowym fizjoterapeuty
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Fizjoterapeuta |
-| Przebieg | Biogram, dynamiczna lista kursów (+/usuń), zmiana hasła. Dane widoczne w mobile (UC-17). |
+| Aktorzy | Fizjoterapeuta |
+| Priorytet | Średni |
+| Cel | Aktualizacja biogramu, listy ukończonych kursów, danych kontaktowych i awatara |
+| Warunki początkowe | Fizjoterapeuta zalogowany w panelu webowym (`/profile`) |
+| Przebieg główny | 1. Terapeuta edytuje biogram, telefon oraz listę kursów (`PATCH /therapist/profile/`) lub przesyła zdjęcie profilowe (`POST /therapist/profile/avatar/`). 2. System weryfikuje uprawnienia kompetencyjne PWZFz (`GET /therapist/competences/`). |
+| Wyjątki | E1: Nieprawidłowy typ pliku awatara -> `400`. |
+| Warunki końcowe | Zaktualizowane dane widoczne w publicznej wizytówce dla pacjentów |
 
 ---
 
-## UC-17 - Podgląd profilu terapeuty (pacjent)
+## UC-17 - Podgląd profilu i wyszukiwarka fizjoterapeutów
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Pacjent |
-| Przebieg | Wizytówka: biogram, oceny, kursy. Akcje: napisz / zadzwoń (deep link). |
+| Aktorzy | Pacjent |
+| Priorytet | Średni |
+| Cel | Wyszukiwanie specjalistów w katalogu kliniki oraz przegląd ich kwalifikacji, kursów i zweryfikowanych opinii |
+| Warunki początkowe | Pacjent zalogowany w aplikacji mobilnej |
+| Przebieg główny | 1. Pacjent przegląda listę publiczną (`GET /therapists/public/?search=...`). 2. Otwiera wizytówkę wybranego specjalisty (`GET /therapists/{id}/public/`), widzi biogram, poziom wykształcenia, kursy, średnią ocen oraz recenzje (`GET /therapists/{id}/reviews/`). 3. Może zainicjować kontakt lub przejść do rezerwacji wizyty. |
+| Wyjątki | E1: Terapeuta nieaktywny -> `404`. |
+| Warunki końcowe | Pacjent uzyskał pełne informacje o specjaliście |
 
 ---
 
-## UC-18 - Preferencje i wysyłka powiadomień
+## UC-18 - Wielokanałowa orkiestracja powiadomień i preferencje
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Pacjent (przełączniki, zgoda systemowa na urządzeniu); **System** (wysyłka) |
-| Przebieg | 1. Pacjent w Ustawieniach włącza typy: przypomnienie o wizycie, zmiana terminu, lista rezerwowa, ćwiczenia, nowy dokument. 2. Opcjonalnie udziela zgody systemowej na push (token Expo). 3. Zdarzenie w gabinecie (np. terapeuta zapisuje wizytę lub dokument) albo tick schedulera (`run_notification_scheduler`, co 15 min: okna 24h/2h oraz ćwiczenia na dziś). 4. System sprawdza preferencję: wyłączona → brak wysyłki; włączona + token → push; włączona bez tokenu → e-mail. 5. Tapnięcie pusha otwiera wizytę, dokumentację albo ćwiczenie. |
-| Wyjątki | Wyciszenie preferencji przez użytkownika blokuje wysyłkę powiadomienia danym kanałem. Treść komunikatu powiadomienia jest zwięzła i zachowuje zasadę poufności (brak prezentacji szczegółowych danych medycznych ani kodów ICD-10 na ekranie blokady). |
+| Aktorzy | System, Pacjent, Fizjoterapeuta |
+| Priorytet | Wysoki |
+| Cel | Automatyczne wysyłanie przypomnień o wizytach (okna 24h i 2h) i ćwiczeniach oraz zdarzeń domenowych kanałem Push lub e-mail bez ujawniania danych medycznych |
+| Warunki początkowe | Użytkownik ma włączoną odpowiednią preferencję (`NotificationPreference`) |
+| Przebieg główny | 1. Pacjent zarządza przełącznikami powiadomień (`PATCH /me/notification-preferences/`) i rejestruje token urządzenia (`POST /me/device-tokens/`). 2. Zdarzenie domenowe lub cykliczny proces `run_notification_scheduler` identyfikuje odbiorcę. 3. System sprawdza preferencję; jeśli włączona i istnieje aktywny token Expo, wysyła Push przez Expo Push Service; w przeciwnym razie wysyła e-mail SMTP. 4. Treść komunikatu jest zwięzła i nie zawiera kodów ICD-10 ani szczegółów klinicznych. |
+| Wyjątki | E1: Preferencja wyłączona -> brak wysyłki. E2: Deduplikacja po `dedupe_key` zapobiega wielokrotnej wysyłce tego samego przypomnienia. |
+| Warunki końcowe | Powiadomienie doręczone i zapisane w tabeli `notification_deliveries` |
 
 ---
 
-## UC-19 - Katalog wyrobów medycznych
+## UC-19 - Ordynacja wyrobów medycznych (e-ZWM) wg uprawnień PWZFz
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Fizjoterapeuta |
-| Cel | Przegląd katalogu sprzętu ortopedycznego i pomocniczego wg uprawnień PWZFz |
-| Przebieg | 1. Fizjoterapeuta otwiera katalog wyrobów. 2. System filtruje sprzęt zgodnie z poziomem kwalifikacji (Licencjat / Magister / Specjalista). 3. Możliwość wystawienia wniosku e-ZWM w karcie leczenia. |
+| Aktorzy | Fizjoterapeuta |
+| Priorytet | Wysoki |
+| Cel | Przegląd katalogu wyrobów medycznych oraz wystawianie zleceń e-ZWM z automatyczną weryfikacją kwalifikacji i stażu pracy |
+| Warunki początkowe | Fizjoterapeuta ma uzupełniony profil PWZFz; pacjent ma aktywny epizod leczenia |
+| Przebieg główny | 1. Terapeuta pobiera katalog filtrowany pod jego kompetencje (`GET /medical-devices/catalog/`). 2. W karcie epizodu wypełnia formularz zlecenia (`POST /episodes/{id}/device-orders/`): wyrób, strona ciała, kod ICD-10 i opcjonalny 4-cyfrowy kod odbioru z systemu NFZ. 3. Funkcja `build_competence_snapshot` weryfikuje uprawnienia ordynacyjne (Licencjat / Magister / Specjalista). 4. Zlecenie zostaje wystawione ze statusem `ISSUED` i staje się widoczne w aplikacji pacjenta. |
+| Wyjątki | E1: Próba wystawienia wyrobu przekraczającego uprawnienia zawodowe -> `403 Forbidden`. E2: Niepoprawny format 4-cyfrowego kodu -> `400`. |
+| Warunki końcowe | Zlecenie zapisane w bazie i widoczne w skrzynce dokumentów pacjenta |
+
+---
+
+## UC-20 - Zarządzanie powiązaniami pacjent-fizjoterapeuta (N:M)
+
+| Pole | Wartość |
+|------|---------|
+| Aktorzy | Pacjent |
+| Priorytet | Średni |
+| Cel | Powiązanie konta pacjenta z wieloma fizjoterapeutami oraz odpinanie specjalistów |
+| Warunki początkowe | Pacjent zalogowany w aplikacji mobilnej |
+| Przebieg główny | 1. Pacjent otwiera zakładkę Specjaliści (`GET /me/therapists/`). 2. Wyszukuje fizjoterapeutę i tworzy powiązanie (`POST /me/therapists/link/`). 3. Może również odpiąć specjalistę (`DELETE /me/therapists/{therapist_id}/`). |
+| Wyjątki | E1: Próba usunięcia ostatniego powiązania lub nieistniejącego terapeuty -> `400/404`. |
+| Warunki końcowe | Relacja `PatientTherapistLink` zaktualizowana |
 
 ---
 
@@ -219,9 +298,13 @@ Rysunek: [diagrams/use-cases.drawio](diagrams/use-cases.drawio)
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Pacjent / Fizjoterapeuta |
-| Cel | Realizacja prawa do bycia zapomnianym (Art. 17 RODO) |
-| Przebieg | 1. Użytkownik składa wniosek w ustawieniach prywatności. 2. System anonimizuje adres e-mail (`@deleted.invalid`), imię i nazwisko. 3. Usunięcie tokenów sesyjnych oraz deaktywacja profilu. |
+| Aktorzy | Pacjent, Fizjoterapeuta |
+| Priorytet | Krytyczny |
+| Cel | Realizacja prawa do bycia zapomnianym (art. 17 RODO) przy zachowaniu 20-letniej retencji dokumentacji medycznej (art. 17 ust. 3 lit. b RODO) |
+| Warunki początkowe | Użytkownik posiada aktywne konto |
+| Przebieg główny | 1. Pacjent składa wniosek w aplikacji mobilnej lub pod `/account-deletion` (`POST /me/account-deletion-request/`). 2. System rejestruje `AccountDeletionRequest`, usuwa tokeny urządzeń mobilnych oraz uruchamia idempotentną procedurę `anonymize_user_for_deletion`. 3. Podmienia e-mail na `deleted-{uuid}@deleted.invalid`, czyści imię, nazwisko i `google_sub`, dezaktywuje konto i wpisuje tokeny JWT na czarną listę. 4. Zanonimizowane rekordy epizodów i wizyt pozostają w bazie na potrzeby retencji medycznej. |
+| Wyjątki | E1: Ponowne wywołanie dla już zanonimizowanego konta -> bezpieczne zakończenie bez błędu (idempotentność). |
+| Warunki końcowe | Dane identyfikacyjne usunięte, historia kliniczna zachowana w formie zanonimizowanej |
 
 ---
 
@@ -229,11 +312,13 @@ Rysunek: [diagrams/use-cases.drawio](diagrams/use-cases.drawio)
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Administrator |
-| Cel | Monitorowanie kluczowych wskaźników operacyjnych i bazy użytkowników |
-| Warunki wstępne | Uwierzytelnienie z rolą `ADMIN` |
-| Przebieg | 1. Administrator otwiera pulpit główny `/admin`. 2. System pobiera zagregowane statystyki: liczbę pacjentów (Mobile), fizjoterapeutów (Web), administratorów, nowych rejestracji w ostatnich 30 dniach, frekwencję wizyt (show-up rate %), średnią ocen kliniki oraz wielkość bazy ćwiczeń. 3. Prezentacja danych na interaktywnych kartach KPI z opcją ręcznego odświeżenia. |
-| Wyjątki | E1: Użytkownik bez uprawnień administratora -> 403 Forbidden. |
+| Aktorzy | Administrator |
+| Priorytet | Wysoki |
+| Cel | Monitorowanie kluczowych wskaźników operacyjnych placówki bez wglądu w treść dokumentacji medycznej |
+| Warunki początkowe | Użytkownik zalogowany z rolą `ADMIN` i aktywnym 2FA |
+| Przebieg główny | 1. Administrator otwiera `/admin`. 2. System zwraca zagregowane metryki (`GET /admin/analytics/dashboard/`): liczbę użytkowników z podziałem na role, nowych rejestracji w ostatnich 30 dniach, frekwencję wizyt (show-up rate %), średnią ocen kliniki oraz liczbę ćwiczeń i przypisań. |
+| Wyjątki | E1: Wywołanie przez pacjenta lub fizjoterapeutę -> `403 Forbidden`. |
+| Warunki końcowe | Wyświetlenie aktualnych wskaźników KPI |
 
 ---
 
@@ -241,22 +326,27 @@ Rysunek: [diagrams/use-cases.drawio](diagrams/use-cases.drawio)
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Administrator |
-| Cel | Weryfikacja bazy użytkowników, blokowanie naruszeń regulaminu i wsparcie techniczne |
-| Warunki wstępne | Uwierzytelnienie z rolą `ADMIN` |
-| Przebieg | 1. Przejście do widoku `/admin/users`. 2. Przeszukiwanie listy po imieniu, nazwisku lub e-mailu z filtrowaniem roli (`PATIENT`, `THERAPIST`, `ADMIN`) i statusu (`is_active`). 3. Podgląd karty profilu (PWZF, 2FA, powiązanie Google, data rejestracji, liczba wizyt). 4. Przełączenie blokady konta (`toggle-status`) – natychmiastowa deaktywacja i unieważnienie tokenów refresh (blacklist). 5. Wygenerowanie i wysyłka kodu resetu hasła na e-mail użytkownika (`reset-password`). |
-| Bezpieczeństwo | Administrator nie może zablokować ani usunąć własnego konta. Rejestracja audytowa w logach systemowych. |
+| Aktorzy | Administrator |
+| Priorytet | Wysoki |
+| Cel | Wyszukiwanie kont, podgląd metadanych roli, blokowanie dostępu oraz wymuszanie resetu hasła |
+| Warunki początkowe | Administrator zalogowany w `/admin/users` |
+| Przebieg główny | 1. Administrator filtruje listę użytkowników po roli, statusie i frazie (`GET /admin/users/`). 2. Sprawdza szczegóły konta (`GET /admin/users/{id}/` - bez zaszyfrowanych danych medycznych). 3. Blokuje lub odblokowuje konto (`PATCH /admin/users/{id}/status/`) z natychmiastowym unieważnieniem tokenów refresh albo wysyła kod resetu hasła (`POST /admin/users/{id}/reset-password/`). |
+| Wyjątki | E1: Próba zablokowania własnego konta administratora -> `403 Forbidden`. |
+| Warunki końcowe | Status konta zaktualizowany w bazie |
 
 ---
 
-## UC-24 - Dezaktywacja konta i retencja danych RODO przez administratora
+## UC-24 - Obsługa wniosków RODO i dezaktywacja kont przez administratora
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Administrator |
-| Cel | Realizacja prawa do bycia zapomnianym z poszanowaniem prawa medycznego |
-| Warunki wstępne | Uwierzytelnienie z rolą `ADMIN` |
-| Przebieg | 1. Kliknięcie opcji usunięcia konta w tabeli użytkowników. 2. Wyświetlenie ostrzegawczego okna modalnego z informacją o procedurze RODO. 3. Potwierdzenie operacji: deaktywacja konta (`is_active=False`), unieważnienie tokenów JWT, zachowanie spójności kluczy obcych i historii leczenia w celach prawno-medycznych (soft-delete). |
+| Aktorzy | Administrator |
+| Priorytet | Krytyczny |
+| Cel | Przegląd rejestru zgód RODO, procesowanie wniosków o usunięcie konta oraz bezpieczna dezaktywacja (soft-delete) |
+| Warunki początkowe | Administrator zalogowany w panelu administracyjnym |
+| Przebieg główny | 1. Administrator przegląda zgłoszenia usunięcia (`GET /admin/privacy/requests/`) oraz rejestr zgód (`GET /admin/privacy/consents/`). 2. Zatwierdza i realizuje wniosek (`POST /admin/privacy/requests/{id}/process/`) lub dezaktywuje konto bezpośrednio (`DELETE /admin/users/{id}/`), co wywołuje procedurę anonimizacji RODO z zachowaniem spójności kluczy obcych historii leczenia. |
+| Wyjątki | E1: Próba usunięcia własnego konta przez administratora -> `403 Forbidden`. |
+| Warunki końcowe | Wniosek RODO przetworzony, konto zanonimizowane i zdezaktywowane |
 
 ---
 
@@ -264,10 +354,13 @@ Rysunek: [diagrams/use-cases.drawio](diagrams/use-cases.drawio)
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Administrator |
-| Cel | Koordynacja obłożenia gabinetów i dostępności personelu |
-| Warunki wstępne | Uwierzytelnienie z rolą `ADMIN` |
-| Przebieg | 1. Otwarcie widoku `/admin/schedules`. 2. Wybór przedziału czasowego (nawigacja tygodniowa) oraz opcjonalny filtr konkretnego fizjoterapeuty. 3. Prezentacja grafiku: sloty dostępności personelu oraz zarezerwowane wizyty z podziałem na statusy (zaplanowana, zakończona, odwołana, no-show) i gabinety. |
+| Aktorzy | Administrator |
+| Priorytet | Średni |
+| Cel | Podgląd obłożenia gabinetów, dostępności personelu i statusów wizyt w zadanym oknie czasowym |
+| Warunki początkowe | Administrator zalogowany w `/admin/schedules` |
+| Przebieg główny | 1. Wybór zakresu dat i opcjonalnego filtra terapeuty (`GET /admin/scheduling/overview/`). 2. Prezentacja grafiku slotów dostępności i wizyt z podziałem na statusy (`SCHEDULED`, `COMPLETED`, `CANCELLED`, `NO_SHOW`). |
+| Wyjątki | E1: Brak roli `ADMIN` -> `403`. |
+| Warunki końcowe | Administrator widzi pełne obciążenie placówki |
 
 ---
 
@@ -275,30 +368,41 @@ Rysunek: [diagrams/use-cases.drawio](diagrams/use-cases.drawio)
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Administrator |
-| Cel | Kontrola uprawnień zawodowych (PWZFz), stażu oraz satysfakcji pacjentów |
-| Warunki wstępne | Uwierzytelnienie z rolą `ADMIN` |
-| Przebieg | 1. Otwarcie widoku `/admin/therapists`. 2. Przegląd kart specjalistów: numer PWZF, poziom kwalifikacji, lata doświadczenia, statystyki wizyt (zrealizowane vs odwołane vs niestawiennictwa) oraz średnia ocen i liczba opinii. |
+| Aktorzy | Administrator |
+| Priorytet | Średni |
+| Cel | Kontrola uprawnień zawodowych (PWZFz), stażu pracy oraz statystyk wizyt i ocen poszczególnych fizjoterapeutów |
+| Warunki początkowe | Administrator zalogowany w `/admin/therapists` |
+| Przebieg główny | 1. System pobiera zestawienie (`GET /admin/therapists/stats/`). 2. Prezentuje numer PWZFz, stopień kwalifikacji, lata doświadczenia, liczbę wizyt ukończonych/odwołanych/no-show oraz średnią ocen. |
+| Wyjątki | E1: Brak roli `ADMIN` -> `403`. |
+| Warunki końcowe | Przegląd wyników zespołu fizjoterapeutów |
 
 ---
 
-## UC-27 - Moderacja opinii pacjentów
+## UC-27 - Weryfikowane opinie pacjentów (1:1) i moderacja
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Administrator |
-| Cel | Weryfikacja jakości komentarzy i ukrywanie treści naruszających regulamin |
-| Warunki wstępne | Uwierzytelnienie z rolą `ADMIN` |
-| Przebieg | 1. Otwarcie widoku `/admin/reviews`. 2. Filtrowanie recenzji po liczbie gwiazdek (1–5) oraz statusie widoczności. 3. Podgląd treści opinii, autora, ocenianego fizjoterapeuty oraz oficjalnej odpowiedzi personelu. 4. Przełączenie widoczności (`toggle-visibility`): ukrycie opinii natychmiast wyklucza ją z widoku publicznego i automatycznie rekalkuluje średnią ocen fizjoterapeuty poprzez transakcyjny serwis domenowy (`reviews/services.py`). |
+| Aktorzy | Pacjent, Fizjoterapeuta, Administrator |
+| Priorytet | Średni |
+| Cel | Wystawianie zweryfikowanych opinii wyłącznie po odbytej wizycie, odpowiedź terapeuty oraz moderacja z transakcyjną rekalkulacją ocen |
+| Warunki początkowe | Wizyta posiada status `COMPLETED` i nie ma jeszcze przypisanej recenzji |
+| Przebieg główny | 1. Pacjent wystawia ocenę 1-5 i opcjonalny komentarz (`POST /visits/{visit_id}/review/`). 2. Serwis domenowy zapisuje `Review` (relacja 1:1 z wizytą) i w transakcji atomowej przelicza `rating_avg` i `rating_count` w profilu terapeuty (`refresh_therapist_rating`). 3. Fizjoterapeuta może dodać jedną oficjalną odpowiedź (`POST /reviews/{review_id}/reply/`). 4. Administrator w `/admin/reviews` może ukryć lub przywrócić opinię (`PATCH /admin/reviews/{id}/visibility/`), co automatycznie aktualizuje średnią ocen. |
+| Wyjątki | E1: Próba oceny nieodbytej wizyty lub powtórnej oceny -> `400/409`. |
+| Warunki końcowe | Opinia zapisana lub zmoderowana, średnia ocen terapeuty spójna |
 
-## UC-28 - Zarządzanie profilem i tożsamością administratora
+---
+
+## UC-28 - Zarządzanie profilem administratora
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Administrator |
-| Cel | Aktualizacja danych personalnych i wgląd w uprawnienia systemowe |
-| Warunki wstępne | Uwierzytelnienie z rolą `ADMIN` |
-| Przebieg | 1. Otwarcie widoku `/admin/profile`. 2. Edycja imienia i nazwiska administratora. 3. Zapis zmian (`PATCH /api/v1/auth/me/`) z natychmiastowym odświeżeniem tożsamości w nagłówkach i audycie. 4. Podgląd statusu 2FA i zakresu uprawnień. |
+| Aktorzy | Administrator |
+| Priorytet | Niski |
+| Cel | Aktualizacja imienia i nazwiska administratora oraz podgląd statusu konta |
+| Warunki początkowe | Administrator zalogowany w `/admin/profile` |
+| Przebieg główny | 1. Edycja imienia i nazwiska (`PATCH /api/v1/auth/me/`). 2. Odświeżenie danych w nagłówku panelu. |
+| Wyjątki | E1: Błąd walidacji pól -> `400`. |
+| Warunki końcowe | Dane profilu administratora zaktualizowane |
 
 ---
 
@@ -306,45 +410,39 @@ Rysunek: [diagrams/use-cases.drawio](diagrams/use-cases.drawio)
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Administrator |
-| Cel | Zabezpieczenie konta o najwyższym poziomie uprawnień (hasło, 2FA/TOTP) |
-| Warunki wstępne | Uwierzytelnienie z rolą `ADMIN` |
-| Przebieg | 1. Otwarcie widoku `/admin/settings`. 2. Konfiguracja dwuskładnikowej autentykacji (TOTP QR, kody zapasowe). 3. Bezpieczna zmiana hasła administratora zgodnie z restrykcyjną polityką haseł. 4. Zarządzanie sesją panelu. |
+| Aktorzy | Administrator |
+| Priorytet | Wysoki |
+| Cel | Konfiguracja uwierzytelniania dwuskładnikowego (TOTP QR i kody zapasowe) oraz zmiana hasła konta administracyjnego |
+| Warunki początkowe | Administrator zalogowany w `/admin/settings` |
+| Przebieg główny | 1. Inicjalizacja 2FA (`POST /auth/2fa/setup/`) zwraca klucz Base32 i kod QR SVG. 2. Aktywacja 6-cyfrowym kodem (`POST /auth/2fa/enable/`) generuje pulę jednorazowych kodów zapasowych. 3. Zmiana hasła (`POST /auth/password-change/`) unieważnia aktywne sesje. |
+| Wyjątki | E1: Błędny kod TOTP -> `401`. |
+| Warunki końcowe | Konto administratora zabezpieczone drugim składnikiem |
 
 ---
 
-## UC-30 - Webowy portal informacyjny i dystrybucja aplikacji pacjenta
+## UC-30 - Webowy portal pacjenta i dystrybucja aplikacji mobilnej
 
 | Pole | Wartość |
 |------|---------|
-| Aktor | Pacjent |
-| Cel | Wygodne pobranie aplikacji mobilnej na smartfon oraz zapoznanie się z zakresem opieki klinicznej |
-| Warunki wstępne | Zalogowanie na koncie pacjenta w przeglądarce (`/patient-portal`) |
-| Przebieg | 1. Pacjent loguje się w portalu webowym i zostaje przekierowany do dedykowanego widoku `/patient-portal`. 2. System wyświetla spersonalizowane powitanie z adresem e-mail oraz opisem funkcjonalności (harmonogram, ćwiczenia, kontakt z fizjoterapeutą). 3. Pacjent może jednym kliknięciem pobrać najnowszą paczkę instalacyjną Android APK (Expo EAS Distribution) lub skopiować bezpośredni link instalacyjny do schowka. 4. Dostęp do bezpiecznego wylogowania i regulaminu. |
-| Responsywność | Układ w pełni dostosowany do urządzeń mobilnych (min. touch target 44px, brak overflow przy 320px). |
+| Aktorzy | Pacjent |
+| Priorytet | Średni |
+| Cel | Udostępnienie pacjentowi zalogowanemu w przeglądarce portalu informacyjnego oraz pobrania pliku instalacyjnego Android APK |
+| Warunki początkowe | Pacjent zalogowany w aplikacji webowej (przekierowanie na `/patient-portal`) |
+| Przebieg główny | 1. Portal prezentuje powitanie, opis możliwości aplikacji mobilnej oraz instrukcję instalacji. 2. Pacjent może pobrać najnowszą paczkę Android APK lub skopiować bezpośredni link instalacyjny. 3. Ma też dostęp do dokumentów prawnych i bezpiecznego wylogowania. |
+| Wyjątki | E1: Próba wejścia bez roli `PATIENT` -> przekierowanie do właściwego panelu. |
+| Warunki końcowe | Pacjent pobrał aplikację mobilną na smartfon |
 
 ---
 
-## Ochrona Danych Osobowych i Medycznych (RODO Art. 9)
+## Macierz UC x Moduł
 
-| Mechanizm | Opis Wdrożenia |
-|-----------|----------------|
-| **Szyfrowanie pól at-rest** | Dane wrażliwe (PESEL, notatki medyczne, diagnoza funkcjonalna, uzasadnienia skierowań) są przed zapisaniem do tabel w PostgreSQL automatycznie szyfrowane symetrycznym algorytmem Fernet (AES-128-CBC + HMAC SHA-256). |
-| **Brak jawnego PESELu w BD** | Zapytania surowe SQL zwracają zaszyfrowany ciąg (`gAAAAA...`). Dekrypcja zachodzi wyłącznie w warstwie ORM po autoryzacji sesji. |
-| **Maskowanie w API** | Endpointy API udostępniają numer PESEL oraz wpisy medyczne wyłącznie autoryzowanemu fizjoterapeucie (przypisanemu do pacjenta) oraz samemu pacjentowi. Panel administratora ma celowo odcięty dostęp do zaszyfrowanej dokumentacji klinicznej (zasada ograniczonego dostępu). |
-
----
-
-## Macierz UC × Moduł
-
-| UC | Mobile | Web | API | BD |
-|----|--------|-----|-----|-----|
-| UC-01-04 | ✓ | ✓ | accounts | users |
-| UC-05-09 | ✓ | - | patients, privacy | profiles, consents |
-| UC-10-16 | - | ✓ | treatment, scheduling, exercises | episodes, visits |
-| UC-17-18 | ✓ | - | therapists, notifications | profiles, prefs |
-| UC-19-21 | ✓ | ✓ | therapists, privacy | medical_devices, deleted_users |
-| UC-22-29 | - | ✓ (Admin) | administration, accounts | users, visits, reviews |
-| UC-30    | - | ✓ (Pacjent) | accounts | users |
-
-
+| UC | Mobile | Web | Moduł API | Główne tabele BD |
+|----|--------|-----|-----------|------------------|
+| UC-01 - UC-04 | Tak | Tak | `accounts` | `users`, `user_mfa`, `email_codes`, `password_reset_tokens` |
+| UC-05 - UC-06 | Tak | - | `patients`, `exercises` | `visits`, `exercise_assignments`, `exercise_completions` |
+| UC-07 - UC-09 | Tak | - | `scheduling`, `documents`, `privacy` | `visits`, `medical_documents`, `consents` |
+| UC-10 - UC-16 | - | Tak | `therapists`, `scheduling`, `treatment`, `exercises` | `therapist_availability_slots`, `visits`, `treatment_episodes`, `body_area_pain`, `exercises` |
+| UC-17 - UC-18 | Tak | - | `therapists`, `notifications` | `therapist_profiles`, `notification_preferences`, `device_tokens`, `notification_deliveries` |
+| UC-19 - UC-21 | Tak | Tak | `treatment`, `patients`, `privacy` | `medical_device_orders`, `patient_therapist_links`, `account_deletion_requests` |
+| UC-22 - UC-29 | - | Tak (Admin) | `administration`, `reviews`, `accounts` | `users`, `visits`, `therapist_reviews`, `consents` |
+| UC-30 | - | Tak (Pacjent) | `accounts` | `users` |

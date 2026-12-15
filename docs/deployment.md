@@ -50,15 +50,15 @@ Niniejszy dokument opisuje architekturę wdrożeniową systemu PhysioCare z uwzg
 
 ---
 
-## 2. Celowane wdrożenie CDN – komponenty
+## 2. Celowane wdrożenie CDN - komponenty
 
-### A. Frontend panelu terapeuty (`web/`) – Cloudflare Pages
+### A. Frontend panelu terapeuty (`web/`) - Cloudflare Pages
 Panel webowy jest aplikacją Single Page Application (SPA) opartą o React 19 i Vite. Wszystkie zasoby statyczne serwowane są bezpośrednio z serwerów brzegowych (Edge Nodes):
 - **Skompilowane zasoby (`/assets/*`):** Posiadają unikalne skróty w nazwach plików generowane podczas budowania (`[name]-[hash].js`, `[name]-[hash].css`). W pliku `web/public/_headers` skonfigurowano nagłówek `Cache-Control: public, max-age=31536000, immutable`. Dzięki temu serwery brzegowe CDN oraz przeglądarki pobierają dany plik tylko raz, co drastycznie skraca czas ładowania panelu gabinetu.
 - **Plik główny (`/index.html`):** Posiada nagłówek `Cache-Control: public, max-age=0, must-revalidate`. Zapewnia to natychmiastowe unieważnienie pamięci podręcznej i natychmiastowy dostęp do nowo wdrożonej wersji po każdym kolejnym release.
 - **Routing SPA (`_redirects`):** Plik `web/public/_redirects` zawiera regułę `/* /index.html 200`, która przekierowuje wszystkie ścieżki routingu po stronie klienta do głównego szablonu HTML, zapobiegając błędom 404 HTTP na krawędzi CDN.
 
-### B. Serwer Django REST API – Origin i ochrona danych medycznych
+### B. Serwer Django REST API - Origin i ochrona danych medycznych
 - **Ścisły zakaz buforowania danych medycznych:** Zasoby kliniczne w ścieżkach `/media/*` oraz endpoint pobierania dokumentów medycznych `GET /api/v1/documents/<uuid>/download/` zwracają nagłówki:
   ```http
   Cache-Control: private, no-store

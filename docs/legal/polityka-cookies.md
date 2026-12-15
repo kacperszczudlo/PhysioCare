@@ -1,48 +1,51 @@
 # Polityka plików cookies i technologii w urządzeniu końcowym - PhysioCare
 
-**Wersja:** 1.0  
-**Data:** 8 sierpnia 2026 r.  
+**Wersja:** 1.1  
+**Data aktualizacji:** 15 grudnia 2026 r.  
 **Powiązana z:** [Polityką prywatności](./polityka-prywatnosci.md)
 
-## 1. Cel dokumentu
+## 1. Cel i podstawa prawna
 
-Niniejsza Polityka opisuje, kiedy PhysioCare zapisuje informacje albo sięga do nich w urządzeniu końcowym (przeglądarka / aplikacja mobilna), zgodnie z:
+Niniejsza Polityka opisuje zasady zapisywania informacji oraz uzyskiwania dostępu do danych w urządzeniu końcowym użytkownika (przeglądarka internetowa oraz aplikacja mobilna) w systemie PhysioCare, zgodnie z:
 
-- art. 399-400 **Prawa komunikacji elektronicznej (PKE)**,
-- wymogami zgody wynikającymi z **RODO** (gdy technologia nie jest niezbędna),
-- wytycznymi EROD dotyczącymi zgody (m.in. wykluczenie zgody domniemanej i „cookie walls”).
+- **art. 399 oraz art. 400 ustawy z dnia 12 lipca 2024 r. - Prawo komunikacji elektronicznej (PKE)** (Dz.U. 2024 poz. 1221, obowiązującej od 10 listopada 2024 r.),
+- przepisami **RODO** (art. 4 pkt 11 oraz art. 7 RODO) w zakresie warunków wyrażania zgody na podstawie odesłania z art. 400 PKE,
+- wytycznymi **EROD 05/2020** dotyczącymi zgody oraz **EDPB 03/2022** dotyczącymi zakazu zwodniczych wzorców interfejsu (dark patterns).
 
-## 2. Podział technologii
+## 2. Podział technologii przechowywania danych
 
-### 2.1. Niezbędne (wyjątek od uprzedniej zgody na tracking)
+### 2.1. Technologie niezbędne (wyjątek z art. 399 ust. 3 PKE)
 
-Dozwolone bez dodatkowej zgody marketingowej / analitycznej, gdy są absolutnie niezbędne do świadczenia usługi zażądanej przez użytkownika lub do transmisji komunikatu:
+Zgodnie z art. 399 ust. 3 pkt 2 PKE uprzednia zgoda nie jest wymagana, jeżeli zapis lub dostęp do informacji w urządzeniu końcowym jest konieczny do dostarczenia usługi świadczonej drogą elektroniczną wyraźnie zażądanej przez użytkownika lub do transmisji komunikatu elektronicznego:
 
-| Nazwa | Typ | Cel | Czas życia |
-|-------|-----|-----|------------|
-| `access_token` | cookie httpOnly | Utrzymanie sesji zalogowanego użytkownika (JWT) | krótki (domyślnie ~15 min) |
-| `refresh_token` | cookie httpOnly | Odświeżenie sesji | domyślnie do ~7 dni, z rotacją |
-| Tokeny w SecureStore | magazyn aplikacji mobilnej | Analog sesji poza przeglądarką | do wylogowania / wygaśnięcia |
+| Nazwa / mechanizm | Środowisko | Cel | Czas przechowywania |
+|-------------------|------------|-----|---------------------|
+| `access_token` | Web (cookie `HttpOnly`) | Uwierzytelnienie bieżącej sesji zalogowanego użytkownika (JWT) | krótkotrwały (domyślnie 15 min) |
+| `refresh_token` | Web (cookie `HttpOnly`) | Bezpieczne odświeżanie sesji z rotacją tokenów | do 7 dni (konfigurowalne), unieważniane przy wylogowaniu |
+| Tokeny sesji w `Expo SecureStore` | Mobile (Android Keystore) | Szyfrowane przechowywanie tokenów JWT na urządzeniu mobilnym | do wylogowania lub wygaśnięcia |
+| Kolejka offline ćwiczeń (`AsyncStorage` / `SecureStore`) | Mobile | Buforowanie planu ćwiczeń i odznaczeń wykonania przy braku sieci | do synchronizacji z serwerem lub wylogowania |
+| Token powiadomień `Expo Push` | Mobile | Dostarczanie powiadomień o wizytach i ćwiczeniach (wyłącznie po zgodzie systemowej) | do wycofania zgody systemowej lub wylogowania |
 
-Cookies sesji ustawiane są z flagami ograniczającymi dostęp skryptów stron trzecich (`httpOnly`), a w produkcji - `Secure` oraz `SameSite=Lax` (lub równoważna konfiguracja bezpieczeństwa).
+Cookies sesyjne są ustawiane z flagą `HttpOnly` (blokującą odczyt przez skrypty JavaScript), a także `SameSite` (`Lax` w trybie lokalnym lub `None` z wymuszonym `Secure` w konfiguracji cross-origin HTTPS).
 
-### 2.2. Analityczne, reklamowe, preferencyjne śledzące
+### 2.2. Technologie analityczne, reklamowe i śledzące
 
-**Obecnie nieużywane.** PhysioCare nie instaluje takich technologii.  
-Gdyby miały zostać dodane:
+**Obecnie nieużywane.** PhysioCare nie instaluje plików cookies analitycznych, reklamowych ani zewnętrznych SDK profilujących.
 
-1. domyślnie będą **wyłączone**,
-2. pojawią się równorzędne opcje „Akceptuj” / „Odrzuć” (parytet wizualny),
-3. zgoda będzie granularna (osobno cele),
-4. SDK zewnętrzne uruchomią się **dopiero po** potwierdzonej zgodzie (inicjalizacja asynchroniczna),
-5. wycofanie zgody będzie dostępne w ustawieniach / stopce bez „labiryntu”.
+W przypadku ich ewentualnego wdrożenia w przyszłości:
 
-## 3. Zarządzanie
+1. domyślnie pozostaną wyłączone (privacy by default),
+2. baner zgód zapewni równorzędne przyciski wyboru bez cookie walls i dark patterns,
+3. zgoda będzie rozdzielona na konkretne cele,
+4. zewnętrzne skrypty zostaną uruchomione wyłącznie po wyraźnej zgodzie opt-in,
+5. wycofanie zgody będzie dostępne bezpośrednio w ustawieniach konta.
 
-- **Web:** wylogowanie usuwa / unieważnia sesję; przeglądarka pozwala też usuwać cookies w ustawieniach systemowych.
-- **Mobile:** wylogowanie czyści tokeny z bezpiecznego magazynu.
-- **Zgody opcjonalne RODO** (marketing / badania): ustawienia aplikacji mobilnej pacjenta - niezależne od cookies niezbędnych.
+## 3. Zarządzanie ustawieniami
+
+- **Aplikacja webowa:** wylogowanie usuwa ciasteczka sesyjne i unieważnia token odświeżający po stronie serwera. Użytkownik może też zarządzać plikami cookies w ustawieniach swojej przeglądarki internetowej (ograniczenie cookies niezbędnych może uniemożliwić logowanie do panelu).
+- **Aplikacja mobilna:** wylogowanie czyści tokeny sesyjne z `SecureStore` oraz wyrejestrowuje token powiadomień Push.
+- **Zgody opcjonalne RODO** (marketing, badania): zarządzane niezależnie w ustawieniach prywatności aplikacji mobilnej.
 
 ## 4. Więcej informacji
 
-Pełny opis przetwarzania danych osobowych: [Polityka prywatności](./polityka-prywatnosci.md) oraz strona `/privacy`.
+Szczegółowe informacje o przetwarzaniu danych osobowych i prawach użytkownika znajdują się w [Polityce prywatności](./polityka-prywatnosci.md).

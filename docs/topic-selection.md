@@ -64,7 +64,7 @@ Głównym celem projektu jest wytworzenie zintegrowanego systemu telemedycznego 
 ## Wykaz literatury i źródeł normatywnych
 
 1. **Rozporządzenie Parlamentu Europejskiego i Rady (UE) 2016/679 (RODO)** z dnia 27 kwietnia 2016 r. w sprawie ochrony osób fizycznych w związku z przetwarzaniem danych osobowych.
-2. **Prawo komunikacji elektronicznej (PKE)** – Ustawa z dnia 12 lipca 2024 r. (Dz.U. 2024 poz. 1221).
+2. **Prawo komunikacji elektronicznej (PKE)** - Ustawa z dnia 12 lipca 2024 r. (Dz.U. 2024 poz. 1221).
 3. **Dokumentacja techniczna Django Software Foundation:** *Django Web Framework Documentation (v6.0)*, 2026.
 4. **Dokumentacja techniczna Meta Platforms & Expo:** *React Native & Expo SDK 54 Documentation*, 2025/2026.
 

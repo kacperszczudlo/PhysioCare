@@ -112,8 +112,8 @@ Wymaga `GOOGLE_CLIENT_IDS` (lista audience). Serwer weryfikuje token (`google-au
 Zwraca lub częściowo aktualizuje dane zalogowanego użytkownika (imię, nazwisko). Dostępne dla każdej roli (`PATIENT`, `THERAPIST`, `ADMIN`).
 
 - **GET**: Zwraca `{ "user": { "id", "email", "role", "first_name", "last_name", "has_mfa", "mfa_required" } }`.
-  - `has_mfa`: `bool` – flaga określająca, czy użytkownik ma aktywne 2FA TOTP.
-  - `mfa_required`: `bool` – flaga określająca, czy rola użytkownika obliguje do posiadania aktywnego 2FA (`THERAPIST`, `ADMIN`).
+  - `has_mfa`: `bool` - flaga określająca, czy użytkownik ma aktywne 2FA TOTP.
+  - `mfa_required`: `bool` - flaga określająca, czy rola użytkownika obliguje do posiadania aktywnego 2FA (`THERAPIST`, `ADMIN`).
 - **PATCH**: Przyjmuje opcjonalne pola `{ "first_name": "...", "last_name": "..." }`, waliduje reguły i zwraca zaktualizowany obiekt `{ "user": { ... } }`.
 
 ### POST `/auth/logout`
@@ -296,20 +296,22 @@ Wymaga sesji. Body: `{ "current_password", "new_password" }`. **200** - hasło z
 
 ---
 
-## Pacjent - profil (`/me/`)
+## Pacjent - profil i relacje (`/me/`, `/patients/`)
 
-| Metoda | Endpoint | Opis |
-|--------|----------|------|
-| GET | `/me/profile` | Dane pacjenta |
-| PATCH | `/me/profile` | Edycja PESEL, telefon |
-| POST | `/me/profile/avatar` | Upload avatara (`multipart`, pole `file`: JPEG/PNG/WebP) |
-| GET | `/me/therapists` | Lista powiązanych fizjoterapeutów pacjenta (UC-20) |
-| POST | `/me/therapists/link` | Powiązanie fizjoterapeuty (`{ "therapist_id": "uuid" }`) |
-| DELETE | `/me/therapists/{id}` | Usunięcie powiązania z fizjoterapeutą |
-| GET | `/me/consents` | Lista zgód |
-| PATCH | `/me/consents/optional` | Marketing, badania |
-| POST | `/me/data-export` | Eksport RODO (profil, zgody, wizyty, epizody, dokumenty, ćwiczenia, preferencje i logi powiadomień) |
-| POST | `/me/account-deletion-request` | Wniosek o usunięcie: opcjonalne `reason`, dezaktywacja tokenów push, anonimizacja PII (e-mail zwolniony do ponownej rejestracji), unieważnienie sesji |
+| Metoda | Endpoint | Rola | Opis |
+|--------|----------|------|------|
+| GET | `/patients/` | THERAPIST | Lista powiązanych pacjentów |
+| GET | `/patients/{id}/` | THERAPIST | Karta i dane pacjenta |
+| GET | `/me/profile` | PATIENT | Dane pacjenta |
+| PATCH | `/me/profile` | PATIENT | Edycja PESEL, telefon |
+| POST | `/me/profile/avatar` | PATIENT | Upload avatara (`multipart`, pole `file`: JPEG/PNG/WebP) |
+| GET | `/me/therapists` | PATIENT | Lista powiązanych fizjoterapeutów pacjenta (UC-20) |
+| POST | `/me/therapists/link` | PATIENT | Powiązanie fizjoterapeuty (`{ "therapist_id": "uuid" }`) |
+| DELETE | `/me/therapists/{id}` | PATIENT | Usunięcie powiązania z fizjoterapeutą |
+| GET | `/me/consents` | PATIENT | Lista zgód |
+| PATCH | `/me/consents/optional` | PATIENT | Marketing, badania |
+| POST | `/me/data-export` | PATIENT | Eksport RODO (profil, zgody, wizyty, epizody, dokumenty, ćwiczenia, preferencje i logi powiadomień) |
+| POST | `/me/account-deletion-request` | PATIENT | Wniosek o usunięcie: opcjonalne `reason`, dezaktywacja tokenów push, anonimizacja PII, unieważnienie sesji |
 
 ---
 
@@ -332,6 +334,11 @@ Wymaga sesji. Body: `{ "current_password", "new_password" }`. **200** - hasło z
 | POST | `/therapist/availabilities/` | THERAPIST | Utworzenie nowego slotu pracy (cykliczny/jednorazowy) |
 | DELETE | `/therapist/availabilities/{id}` | THERAPIST | Usunięcie slotu dostępności |
 | GET | `/therapists/{id}/available-slots/` | obie | Publiczne wolne sloty terapeuty na dany dzień (`?date=YYYY-MM-DD`) |
+| GET | `/scheduling/holidays/` | obie | Dni ustawowo wolne od pracy w Polsce |
+| GET/POST | `/therapist/therapy-types/` | THERAPIST | Lista i tworzenie typów terapii |
+| GET | `/therapist/therapy-types/presets/` | THERAPIST | Predefiniowane szablony typów terapii |
+| POST | `/therapist/therapy-types/seed-presets/` | THERAPIST | Zasilenie słownika typów terapii z szablonów |
+| GET | `/me/therapy-types/` | PATIENT | Typy terapii dostępne przy rezerwacji |
 
 **Przykład tworzenia wizyty (terapeuta):**
 
@@ -371,6 +378,8 @@ Wymaga sesji. Body: `{ "current_password", "new_password" }`. **200** - hasło z
 | GET/POST | `/patients/{id}/recepta-na-ruch` | THERAPIST | Skierowanie Recepta na Ruch |
 | PATCH/DELETE | `/patients/{id}/recepta-na-ruch/{item_id}` | THERAPIST | Edycja / usunięcie skierowania |
 | GET | `/medical-devices/catalog` | THERAPIST | Katalog wyrobów + kompetencje |
+| GET | `/me/episodes` | PATIENT | Lista własnych epizodów leczenia |
+| GET | `/me/episodes/{id}` | PATIENT | Szczegóły własnego epizodu (tylko do odczytu) |
 | GET | `/me/clinical-documents` | PATIENT | Skrzynka dokumentacji pacjenta |
 
 **Dokumentacja pacjenta** (`GET /me/clinical-documents`):
@@ -414,6 +423,7 @@ Odpowiedź: `{ count, results[] }` gdzie każdy element ma `id`, `kind`, `kind_l
 | POST | `/therapist/exercise-assignments` | THERAPIST | Przypisanie |
 | PATCH | `/therapist/exercise-assignments/{id}` | THERAPIST | Okres / dawkowanie |
 | DELETE | `/therapist/exercise-assignments/{id}` | THERAPIST | Usunięcie zalecenia |
+| GET | `/me/exercises` | PATIENT | Wszystkie przypisane ćwiczenia pacjenta |
 | GET | `/me/exercises/today` | PATIENT | Zalecenia na dziś |
 | POST | `/me/exercise-completions` | PATIENT | Oznacz / odznacz wykonanie (`done: true\|false`) |
 
@@ -467,9 +477,24 @@ Wymiary `type` / `region` / `muscle` / `injury` łączone są **AND** (ćwiczeni
 | GET | `/therapist/profile` | Biogram, kursy, PWZFz, avatar |
 | PATCH | `/therapist/profile` | Edycja (telefon, bio, kursy) |
 | POST | `/therapist/profile/avatar` | Upload avatara (`multipart`, pole `file`: JPEG/PNG/WebP) |
+| GET | `/therapist/competences` | Uprawnienia ordynacyjne i nadzorcze wynikające z PWZFz |
 | GET | `/therapist/dashboard/stats` | Widgety pulpitu |
 | GET | `/therapists/public` | Lista publicznych wizytówek fizjoterapeutów (`?search=...`) |
 | GET | `/therapists/{id}/public` | Wizytówka pojedynczego fizjoterapeuty dla pacjenta |
+
+---
+
+## Opinie pacjentów (`/reviews/`)
+
+| Metoda | Endpoint | Rola | Opis |
+|--------|----------|------|------|
+| GET | `/therapists/{id}/reviews/` | obie | Lista widocznych opinii o fizjoterapeucie |
+| GET | `/therapists/{id}/rating-summary/` | obie | Podsumowanie ocen (`rating_avg`, `rating_count`, rozkład) |
+| POST | `/therapists/{id}/reviews/create/` | PATIENT | Dodanie opinii do profilu terapeuty |
+| POST | `/visits/{visit_id}/review/` | PATIENT | Dodanie zweryfikowanej opinii 1:1 dla ukończonej wizyty |
+| PATCH | `/reviews/{id}/edit/` | PATIENT | Edycja własnej opinii |
+| DELETE | `/reviews/{id}/delete/` | PATIENT | Usunięcie własnej opinii |
+| POST | `/reviews/{review_id}/reply/` | THERAPIST | Oficjalna odpowiedź fizjoterapeuty na opinię |
 
 ---
 
@@ -572,7 +597,7 @@ Przykład `ping`:
 #### Uwagi wdrożeniowe (kontrakt vs runtime)
 
 - Demo / lokalnie: ASGI (np. uvicorn). Sync Gunicorn + wiele równoległych streamów = słabe dopasowanie.
-- Wiele workerów / instancji: bus między procesami (np. Redis) - szczegóły w [README - Skalowanie i Architektura Realtime (SSE)](../README.md#skalowanie-i-architektura-realtime-sse).
+- Wiele workerów / instancji: bus między procesami (np. Redis Pub/Sub) i metryki pod `GET /api/v1/me/events/stats/` - szczegóły w [monitoring.md](monitoring.md#monitoring-strumieni-sse).
 
 ---
 
@@ -625,11 +650,11 @@ Zwraca zagregowane wskaźniki KPI dla głównego pulpitu analitycznego kliniki:
 Paginowana lista użytkowników systemu z możliwością filtrowania i wyszukiwania.
 
 **Parametry zapytania (query params):**
-- `search` – filtr tekstowy przeszukujący imię, nazwisko oraz adres e-mail.
-- `role` – filtr roli: `PATIENT` | `THERAPIST` | `ADMIN`.
-- `is_active` – filtr statusu konta: `true` | `false`.
-- `email_verified` – filtr weryfikacji adresu e-mail: `true` | `false`.
-- `page` – numer strony (domyślnie 1, rozmiar strony 20).
+- `search` - filtr tekstowy przeszukujący imię, nazwisko oraz adres e-mail.
+- `role` - filtr roli: `PATIENT` | `THERAPIST` | `ADMIN`.
+- `is_active` - filtr statusu konta: `true` | `false`.
+- `email_verified` - filtr weryfikacji adresu e-mail: `true` | `false`.
+- `page` - numer strony (domyślnie 1, rozmiar strony 20).
 
 **200 OK:**
 ```json
@@ -719,9 +744,9 @@ Bezpieczna dezaktywacja konta użytkownika (soft-delete RODO). Wyłącza konto (
 Wielostanowiskowy przegląd harmonogramu pracy i wizyt personelu medycznego w zadanym oknie czasowym.
 
 **Parametry zapytania:**
-- `date_from` – początek okna czasowego (ISO 8601).
-- `date_to` – koniec okna czasowego (ISO 8601).
-- `therapist_id` – opcjonalny UUID fizjoterapeuty do filtrowania.
+- `date_from` - początek okna czasowego (ISO 8601).
+- `date_to` - koniec okna czasowego (ISO 8601).
+- `therapist_id` - opcjonalny UUID fizjoterapeuty do filtrowania.
 
 **200 OK:**
 ```json
@@ -802,9 +827,9 @@ Zestawienie efektywności personelu: numer PWZF, poziom kwalifikacji, lata staż
 Paginowana lista recenzji pacjentów do moderacji.
 
 **Parametry zapytania:**
-- `rating` – ocena gwiazdkowa (1–5).
-- `is_visible` – status widoczności (`true` | `false`).
-- `therapist_id` – identyfikator ocenianego fizjoterapeuty.
+- `rating` - ocena gwiazdkowa (1-5).
+- `is_visible` - status widoczności (`true` | `false`).
+- `therapist_id` - identyfikator ocenianego fizjoterapeuty.
 
 **200 OK:**
 ```json
@@ -842,6 +867,14 @@ Ukrywa opinię (zmoderowana przez administratora) lub przywraca jej widoczność
 ```
 
 **200 OK:** Zwraca zaktualizowaną recenzję z nowym statusem `is_visible`.
+
+### Wnioski i rejestr zgód RODO (`/admin/privacy/`)
+
+| Metoda | Endpoint | Opis |
+|--------|----------|------|
+| GET | `/admin/privacy/requests/` | Lista wniosków o usunięcie konta |
+| POST | `/admin/privacy/requests/{id}/process/` | Zatwierdzenie i realizacja procedury anonimizacji konta |
+| GET | `/admin/privacy/consents/` | Rejestr zgód RODO użytkowników |
 
 ---
 

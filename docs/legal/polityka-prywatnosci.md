@@ -208,7 +208,7 @@ Użytkownik zostanie poinformowany o konkretnych transferach w aktualizacji nini
 | Zbiór | Okres |
 |-------|--------|
 | Dane konta aktywnego | przez czas korzystania z usługi |
-| Dane zdrowotne / dokumentacja | przez czas trwania relacji terapeutycznej oraz przez okres wynikający z przepisów regulujących dokumentację medyczną / dochodzenie roszczeń (nie dłużej niż potrzeba) |
+| Dane zdrowotne / dokumentacja | przez czas trwania relacji terapeutycznej oraz przez okres wynikający z przepisów prawa medycznego (co do zasady 20 lat od końca roku kalendarzowego, w którym dokonano ostatniego wpisu, zgodnie z art. 29 ust. 1 ustawy z dnia 6 listopada 2008 r. o prawach pacjenta i Rzeczniku Praw Pacjenta) |
 | Tokeny sesji | do wygaśnięcia / wylogowania |
 | Tokeny powiadomień Expo | do wylogowania, dezaktywacji tokenu albo usunięcia konta |
 | Logi dostarczenia powiadomień | przez okres niezbędny do diagnostyki i rozliczenia zgód / preferencji (zasada minimalizacji) |
@@ -239,7 +239,7 @@ Masz prawo do:
 - **Usunięcie konta (pacjent):**
   - **w aplikacji** - „Wniosek o usunięcie konta” w ustawieniach,
   - **poza aplikacją (wymóg sklepów mobilnych)** - strona WWW `/account-deletion`,
-  - wniosek trafia do bazy; konto pacjenta jest dezaktywowane, a tokeny sesji unieważniane. Skasowanie albo anonimizacja danych zdrowotnych następuje w procedurze Administratora, z uwzględnieniem retencji ustawowej; przy procesorach zewnętrznych żądanie idzie dalej w granicach umów powierzenia.
+  - wniosek trafia do bazy; konto pacjenta jest dezaktywowane, a tokeny sesji unieważniane. Dane identyfikacyjne są anonimizowane (`deleted-{uuid}@deleted.invalid`), natomiast zanonimizowane rekordy epizodów i wizyt pozostają zachowane w zakresie wymaganym przez obowiązek retencji dokumentacji medycznej (art. 17 ust. 3 lit. b RODO w zw. z art. 29 ust. 1 ustawy o prawach pacjenta i Rzeczniku Praw Pacjenta oraz przepisami wykonawczymi MZ z dnia 6 kwietnia 2020 r., Dz.U. 2020 poz. 666).
 - **Zgody opcjonalne:** przełączniki w ustawieniach mobilnych.
 - **DSAR:** kontakt e-mail do ADO; nie żądamy danych nadmiarowych wyłącznie w celu identyfikacji, jeśli użytkownik nie był wcześniej identyfikowany w ten sposób (art. 11 RODO).
 
@@ -251,7 +251,9 @@ Fizjoterapeuta może żądać usunięcia konta, kontaktując się z Administrato
 
 Stosujemy środki adekwatne do ryzyka, w tym:
 
-- haszowanie haseł (bcrypt / mechanizmy Django),
+- haszowanie haseł algorytmem PBKDF2-SHA256 w Django,
+- szyfrowanie pól szczególnie wrażliwych (m.in. PESEL, notatki z wizyt, diagnoza funkcjonalna) w bazie danych algorytmem Fernet (AES-128-CBC + HMAC-SHA256),
+- obowiązkowe uwierzytelnianie dwuskładnikowe (2FA TOTP) dla personelu medycznego i administratorów,
 - JWT z krótkim czasem życia access tokenu i rotacją refresh,
 - cookies httpOnly / Secure (w konfiguracji produkcyjnej) oraz SameSite,
 - bezpieczny magazyn tokenów w aplikacji mobilnej,

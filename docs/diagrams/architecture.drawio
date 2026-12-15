@@ -1,81 +1,115 @@
-<mxfile host="65bd71144e">
-    <diagram id="arch-physiocare" name="Architektura">
-        <mxGraphModel dx="1328" dy="1001" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
-            <root>
-                <mxCell id="0"/>
-                <mxCell id="1" parent="0"/>
-                <mxCell id="t" value="PhysioCare - Architektura systemu (C4 - poziom kontenerów)" style="text;html=1;fontSize=16;fontStyle=1;" parent="1" vertex="1">
-                    <mxGeometry x="40" y="20" width="600" height="30" as="geometry"/>
-                </mxCell>
-                <mxCell id="clients" value="Warstwa klientów" style="swimlane;horizontal=0;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;" parent="1" vertex="1">
-                    <mxGeometry x="40" y="70" width="1320" height="160" as="geometry"/>
-                </mxCell>
-                <mxCell id="web" value="&lt;b&gt;Web App&lt;/b&gt;&lt;br&gt;React + Vite + TS&lt;br&gt;&lt;br&gt;Fizjoterapeuta&lt;br&gt;Pulpit, Harmonogram,&lt;br&gt;Karta pacjenta, Ćwiczenia" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" parent="clients" vertex="1">
-                    <mxGeometry x="80" y="40" width="200" height="100" as="geometry"/>
-                </mxCell>
-                <mxCell id="mobile" value="&lt;b&gt;Mobile App&lt;/b&gt;&lt;br&gt;React Native (Expo) + TS&lt;br&gt;&lt;br&gt;Pacjent&lt;br&gt;Pulpit, Wizyty,&lt;br&gt;Profil, Compliance" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="clients" vertex="1">
-                    <mxGeometry x="360" y="40" width="200" height="100" as="geometry"/>
-                </mxCell>
-                <mxCell id="mockup" value="&lt;b&gt;Mockup (dev only)&lt;/b&gt;&lt;br&gt;Referencja UI&lt;br&gt;mockup_systemu_fizjoterapii.tsx" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#ffffff;strokeColor=#999999;" parent="clients" vertex="1">
-                    <mxGeometry x="640" y="50" width="180" height="80" as="geometry"/>
-                </mxCell>
-                <mxCell id="api" value="Warstwa API" style="swimlane;horizontal=0;startSize=30;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;" parent="1" vertex="1">
-                    <mxGeometry x="40" y="280" width="1320" height="200" as="geometry"/>
-                </mxCell>
-                <mxCell id="drf" value="&lt;b&gt;Django REST API&lt;/b&gt;&lt;br&gt;Python 3.12+ / Django 5&lt;br&gt;&lt;br&gt;Routes -> Controllers ->&lt;br&gt;Services -> Repositories" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" parent="api" vertex="1">
-                    <mxGeometry x="200" y="50" width="240" height="110" as="geometry"/>
-                </mxCell>
-                <mxCell id="auth" value="&lt;b&gt;Auth&lt;/b&gt;&lt;br&gt;JWT access/refresh&lt;br&gt;Role: PATIENT | THERAPIST&lt;br&gt;bcrypt, rate limit /login" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="api" vertex="1">
-                    <mxGeometry x="500" y="50" width="200" height="110" as="geometry"/>
-                </mxCell>
-                <mxCell id="svc" value="&lt;b&gt;Serwisy domenowe&lt;/b&gt;&lt;br&gt;Epizody, Wizyty,&lt;br&gt;Ćwiczenia, Compliance,&lt;br&gt;RODO, Pliki" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" parent="api" vertex="1">
-                    <mxGeometry x="760" y="50" width="200" height="110" as="geometry"/>
-                </mxCell>
-                <mxCell id="mw" value="&lt;b&gt;Middleware&lt;/b&gt;&lt;br&gt;CORS, JSON limit,&lt;br&gt;Error handler,&lt;br&gt;Request logging" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;" parent="api" vertex="1">
-                    <mxGeometry x="1020" y="55" width="160" height="100" as="geometry"/>
-                </mxCell>
-                <mxCell id="data" value="Warstwa danych" style="swimlane;horizontal=0;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;" parent="1" vertex="1">
-                    <mxGeometry x="40" y="530" width="1320" height="150" as="geometry"/>
-                </mxCell>
-                <mxCell id="pg" value="&lt;b&gt;PostgreSQL 16&lt;/b&gt;&lt;br&gt;Relacje, epizody,&lt;br&gt;wizyty, compliance,&lt;br&gt;zgody RODO" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="data" vertex="1">
-                    <mxGeometry x="280" y="35" width="160" height="90" as="geometry"/>
-                </mxCell>
-                <mxCell id="fs" value="&lt;b&gt;File Storage&lt;/b&gt;&lt;br&gt;PDF dokumentacja&lt;br&gt;mp4 ćwiczenia&lt;br&gt;(local / S3-compatible)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#d5e8d4;strokeColor=#82b366;" parent="data" vertex="1">
-                    <mxGeometry x="560" y="35" width="170" height="90" as="geometry"/>
-                </mxCell>
-                <mxCell id="email" value="&lt;b&gt;E-mail (opcjonalnie)&lt;/b&gt;&lt;br&gt;Reset hasła&lt;br&gt;Powiadomienia MVP" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#ffffff;strokeColor=#999999;" parent="data" vertex="1">
-                    <mxGeometry x="840" y="45" width="170" height="75" as="geometry"/>
-                </mxCell>
-                <mxCell id="e1" value="HTTPS&#xa;REST JSON" style="endArrow=block;html=1;rounded=0;exitX=0.5;exitY=1;entryX=0.25;entryY=0;" parent="1" source="web" target="drf" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="e2" value="HTTPS&#xa;REST JSON" style="endArrow=block;html=1;rounded=0;exitX=0.5;exitY=1;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" parent="1" source="mobile" target="drf" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="e3" style="endArrow=block;html=1;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="drf" target="pg" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="e4" style="endArrow=block;html=1;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" source="drf" target="fs" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="e5" style="endArrow=open;dashed=1;html=1;rounded=0;exitX=0.75;exitY=1;entryX=0.5;entryY=0;" parent="1" source="svc" target="email" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="e6" style="endArrow=block;html=1;rounded=0;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" parent="1" source="auth" target="drf" edge="1">
-                    <mxGeometry relative="1" as="geometry"/>
-                </mxCell>
-                <mxCell id="e7" style="endArrow=block;html=1;rounded=0;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" parent="1" source="svc" target="drf" edge="1">
-                    <mxGeometry relative="1" as="geometry">
-                        <Array as="points">
-                            <mxPoint x="740" y="300"/>
-                            <mxPoint x="540" y="300"/>
-                        </Array>
-                    </mxGeometry>
-                </mxCell>
-                <mxCell id="note" value="Monorepo: backend/ + web/ + mobile/&#xa;Jeden kontrakt API (docs/api.md)&#xa;Role JWT rozdzielają dostęp pacjent vs terapeuta" style="text;html=1;align=left;fillColor=#ffffcc;strokeColor=#36393d;" parent="1" vertex="1">
-                    <mxGeometry x="40" y="720" width="400" height="70" as="geometry"/>
-                </mxCell>
-            </root>
-        </mxGraphModel>
-    </diagram>
+<mxfile host="app.diagrams.net" agent="PhysioCare" version="24.0.0">
+  <diagram id="arch-physiocare" name="Architektura">
+    <mxGraphModel dx="1400" dy="960" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="960" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="t" value="PhysioCare - Architektura systemu (C4 - poziom kontenerów)" style="text;html=1;fontSize=18;fontStyle=1;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="40" y="20" width="700" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="clients" value="Warstwa klientów" style="swimlane;horizontal=0;startSize=32;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="40" y="70" width="1320" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="web" value="&lt;b&gt;Web App (SPA)&lt;/b&gt;&lt;br&gt;React 19 + Vite 8 + TypeScript 6&lt;br&gt;&lt;br&gt;Panel Fizjoterapeuty, Panel Administratora,&lt;br&gt;Portal Pacjenta (harmonogram, EDM, VAS, e-ZWM, KPI)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontFamily=Helvetica;" parent="clients" vertex="1">
+          <mxGeometry x="80" y="30" width="320" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="mobile" value="&lt;b&gt;Mobile App (Android)&lt;/b&gt;&lt;br&gt;React Native 0.86 + Expo SDK 57 + TS&lt;br&gt;&lt;br&gt;Aplikacja Pacjenta: wizyty, ćwiczenia wideo,&lt;br&gt;kolejka offline, dokumenty, opinie, RODO" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontFamily=Helvetica;" parent="clients" vertex="1">
+          <mxGeometry x="480" y="30" width="320" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="ext_auth" value="&lt;b&gt;Usługi Google&lt;/b&gt;&lt;br&gt;OAuth 2.0 (logowanie)&lt;br&gt;reCAPTCHA v2/v3" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#ffffff;strokeColor=#999999;fontFamily=Helvetica;" parent="clients" vertex="1">
+          <mxGeometry x="920" y="40" width="220" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="api" value="Warstwa API i logiki biznesowej" style="swimlane;horizontal=0;startSize=32;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="40" y="290" width="1320" height="230" as="geometry"/>
+        </mxCell>
+        <mxCell id="drf" value="&lt;b&gt;Django REST API + SSE&lt;/b&gt;&lt;br&gt;Python 3.12+ / Django 6 + DRF&lt;br&gt;&lt;br&gt;/api/v1/* (OpenAPI 3.0 / Swagger UI)&lt;br&gt;Views -&gt; Serializers -&gt; Services -&gt; Models&lt;br&gt;Strumień czasu rzeczywistego SSE (/me/events/)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontFamily=Helvetica;" parent="api" vertex="1">
+          <mxGeometry x="80" y="45" width="310" height="140" as="geometry"/>
+        </mxCell>
+        <mxCell id="auth" value="&lt;b&gt;Auth i Bezpieczeństwo&lt;/b&gt;&lt;br&gt;JWT (access + refresh rotation + blacklist)&lt;br&gt;2FA TOTP (RFC 6238), PBKDF2-SHA256&lt;br&gt;RBAC: PATIENT | THERAPIST | ADMIN&lt;br&gt;Szyfrowanie Fernet (AES-128), CSP Sandbox" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontFamily=Helvetica;" parent="api" vertex="1">
+          <mxGeometry x="430" y="45" width="270" height="140" as="geometry"/>
+        </mxCell>
+        <mxCell id="svc" value="&lt;b&gt;12 Aplikacji Domenowych&lt;/b&gt;&lt;br&gt;accounts, patients, therapists, privacy,&lt;br&gt;treatment, scheduling, exercises,&lt;br&gt;documents, notifications, reviews,&lt;br&gt;administration, core" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontFamily=Helvetica;" parent="api" vertex="1">
+          <mxGeometry x="740" y="45" width="260" height="140" as="geometry"/>
+        </mxCell>
+        <mxCell id="mw" value="&lt;b&gt;Middleware i Audyt&lt;/b&gt;&lt;br&gt;CORS, Throttling DRF,&lt;br&gt;RequestLogging (X-Request-ID),&lt;br&gt;Error handler, JSON limit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontFamily=Helvetica;" parent="api" vertex="1">
+          <mxGeometry x="1040" y="55" width="220" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="data" value="Warstwa danych i usług w tle" style="swimlane;horizontal=0;startSize=32;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontFamily=Helvetica;" parent="1" vertex="1">
+          <mxGeometry x="40" y="570" width="1320" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="pg" value="&lt;b&gt;PostgreSQL 16&lt;/b&gt;&lt;br&gt;(rozszerzenie btree_gist)&lt;br&gt;29 tabel domenowych, GiST&lt;br&gt;ExclusionConstraint, pola Fernet" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#dae8fc;strokeColor=#6c8ebf;fontFamily=Helvetica;" parent="data" vertex="1">
+          <mxGeometry x="80" y="35" width="230" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="redis" value="&lt;b&gt;Redis + Celery&lt;/b&gt;&lt;br&gt;Worker i Celery Beat&lt;br&gt;Kolejka zadań i przypomnień" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontFamily=Helvetica;" parent="data" vertex="1">
+          <mxGeometry x="380" y="50" width="220" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="fs" value="&lt;b&gt;File Storage&lt;/b&gt;&lt;br&gt;Dokumentacja PDF/obrazy,&lt;br&gt;wideo ćwiczeń (local / S3)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#d5e8d4;strokeColor=#82b366;fontFamily=Helvetica;" parent="data" vertex="1">
+          <mxGeometry x="670" y="35" width="220" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="notif_ext" value="&lt;b&gt;Bramki powiadomień&lt;/b&gt;&lt;br&gt;Expo Push Service (mobile)&lt;br&gt;SMTP (e-mail zapasowy)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#ffffff;strokeColor=#999999;fontFamily=Helvetica;" parent="data" vertex="1">
+          <mxGeometry x="960" y="50" width="250" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" value="HTTPS / REST JSON / SSE" style="endArrow=block;html=1;rounded=1;exitX=0.5;exitY=1;entryX=0.35;entryY=0;fontFamily=Helvetica;" parent="1" source="web" target="drf" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="280" y="265"/>
+              <mxPoint x="228" y="265"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" value="HTTPS / REST JSON" style="endArrow=block;html=1;rounded=1;exitX=0.5;exitY=1;entryX=0.75;entryY=0;fontFamily=Helvetica;" parent="1" source="mobile" target="drf" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="680" y="265"/>
+              <mxPoint x="352" y="265"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_ext" value="OAuth / reCAPTCHA" style="endArrow=open;dashed=1;html=1;rounded=1;exitX=0.5;exitY=1;entryX=0.75;entryY=0;fontFamily=Helvetica;" parent="1" source="ext_auth" target="auth" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1070" y="265"/>
+              <mxPoint x="672" y="265"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" style="endArrow=block;html=1;rounded=1;exitX=0.35;exitY=1;entryX=0.5;entryY=0;fontFamily=Helvetica;" parent="1" source="drf" target="pg" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="228" y="545"/>
+              <mxPoint x="235" y="545"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" style="endArrow=block;html=1;rounded=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontFamily=Helvetica;" parent="1" source="svc" target="fs" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="910" y="545"/>
+              <mxPoint x="820" y="545"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" style="endArrow=open;dashed=1;html=1;rounded=1;exitX=0.25;exitY=1;entryX=0.5;entryY=0;fontFamily=Helvetica;" parent="1" source="svc" target="redis" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="845" y="545"/>
+              <mxPoint x="530" y="545"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" style="endArrow=open;dashed=1;html=1;rounded=0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontFamily=Helvetica;" parent="1" source="redis" target="notif_ext" edge="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7" style="endArrow=block;html=1;rounded=0;exitX=0;exitY=0.5;entryX=1;entryY=0.5;fontFamily=Helvetica;" parent="1" source="auth" target="drf" edge="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e8" style="endArrow=block;html=1;rounded=0;exitX=0;exitY=0.5;entryX=1;entryY=0.5;fontFamily=Helvetica;" parent="1" source="svc" target="auth" edge="1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="note" value="Monorepo: backend/ + web/ + mobile/ | Jeden kontrakt API (docs/api.md) | Role JWT: PATIENT, THERAPIST, ADMIN" style="text;html=1;align=left;fillColor=#ffffcc;strokeColor=#36393d;fontFamily=Helvetica;spacingLeft=10;spacingTop=8;" parent="1" vertex="1">
+          <mxGeometry x="40" y="790" width="760" height="40" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
 </mxfile>

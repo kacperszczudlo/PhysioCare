@@ -51,7 +51,7 @@ Moduł weryfikacji personelu medycznego kliniki:
 
 ### 1.5. Moderacja opinii pacjentów (`/admin/reviews`)
 Zarządzanie wizerunkiem i standardami komunikacji:
-* **Przegląd recenzji:** wgląd w oceny punktowe (skala 1–5), treść komentarzy pacjentów oraz odpowiedzi personelu.
+* **Przegląd recenzji:** wgląd w oceny punktowe (skala 1-5), treść komentarzy pacjentów oraz odpowiedzi personelu.
 * **Przełącznik widoczności:** natychmiastowe ukrywanie wpisów niecenzuralnych lub naruszających regulamin.
 * **Transakcyjna rekalkulacja:** automatyczne przeliczenie średniej ocen fizjoterapeuty po zmianie statusu publikacji.
 
@@ -105,7 +105,7 @@ Elektroniczna Dokumentacja Medyczna (EDM):
 ### 2.5. Interaktywna mapa ciała DiagnosticMapper (`/patients/:id`)
 Diagnostyka dolegliwości bólowych i lokalizacja struktur anatomicznych:
 * **Model wektorowy sylwetki:** interaktywna mapa człowieka w widoku przednim i tylnym (`front` / `back`).
-* **Punktacja skali bólu VAS (0–10):** kolorystyczne oznaczanie intensywności dolegliwości w wybranych partiach mięśniowych i stawowych.
+* **Punktacja skali bólu VAS (0-10):** kolorystyczne oznaczanie intensywności dolegliwości w wybranych partiach mięśniowych i stawowych.
 * **Grupowanie struktur:** klasyfikacja dotkniętych tkanek (staw, mięsień, kość, tkanka miękka) oraz charakteru bólu (kłujący, tępy, pulsujący).
 * **Notatki z badania:** dokumentacja palpacyjna i funkcjonalna skorelowana z mapą.
 
@@ -144,7 +144,7 @@ Wizytówka specjalisty widoczna w systemie rezerwacji pacjentów:
 
 ## 3. Strefa Pacjenta (Web & Mobile)
 
-PhysioCare oferuje pacjentowi dwa kanały dostępu: portal informacyjny w przeglądarce oraz natywną aplikację mobilną na smartfony z systemem Android.
+PhysioCare oferuje pacjentowi dwa kanały dostępu: portal informacyjny w przeglądarce oraz natywną aplikację mobilną na smartfony z systemem Android (zaprojektowaną zgodnie z Material Design 3 i WCAG 2.2 AA, z polami dotykowymi o minimalnym rozmiarze 48x48 dp oraz kolejką offline z automatyczną synchronizacją po powrocie sieci).
 
 ### 3.1. Webowy portal pacjenta (`/patient-portal`)
 Dedykowana przestrzeń dla pacjentów logujących się przez przeglądarkę:
