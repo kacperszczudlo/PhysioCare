@@ -5,9 +5,10 @@
 
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Modal, StyleSheet, Text, View } from 'react-native'
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 
-import { getErrorMessage } from '@/api/client'
+import { api, getErrorMessage } from '@/api/client'
+import { useNetwork } from '@/network/NetworkContext'
 import { patientApi } from '@/api/patient'
 import type { Visit } from '@/api/types'
 import { ErrorBanner, LoadingBlock } from '@/components/AsyncState'
@@ -28,7 +29,7 @@ import { colors, radius, space, typography } from '@/theme/tokens'
 function defaultRescheduleStart(from?: string): Date {
   if (from) {
     const parsed = new Date(from)
-    if (!Number.isNaN(parsed.getTime())) {
+    if (!Number.isNaN(parsed.getTime()) && parsed.getTime() > Date.now()) {
       return parsed
     }
   }
@@ -47,12 +48,17 @@ export default function VisitDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()
   const { toast } = useToast()
+  const { isOffline } = useNetwork()
   const [visit, setVisit] = useState<Visit | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [rescheduleOpen, setRescheduleOpen] = useState(false)
+  const [rescheduleError, setRescheduleError] = useState<string | null>(null)
   const [newStart, setNewStart] = useState(() => defaultRescheduleStart())
+  const [slotsLoading, setSlotsLoading] = useState(false)
+  const [availableWindows, setAvailableWindows] = useState<{ start: string; end: string }[]>([])
+  const [holidayName, setHolidayName] = useState<string | null>(null)
   const [cancelReason, setCancelReason] = useState('')
   const [reviewModalOpen, setReviewModalOpen] = useState(false)
   const [isEditingReview, setIsEditingReview] = useState(false)
@@ -83,12 +89,84 @@ export default function VisitDetailScreen() {
     void load()
   }, [load])
 
+  const selectedDateKey = useMemo(() => {
+    const y = newStart.getFullYear()
+    const m = String(newStart.getMonth() + 1).padStart(2, '0')
+    const d = String(newStart.getDate()).padStart(2, '0')
+    return `${y}-${m}-${d}`
+  }, [newStart])
+
+  useEffect(() => {
+    const therapistId = visit?.therapist
+    if (!rescheduleOpen || !therapistId) {
+      return
+    }
+    let cancelled = false
+    setSlotsLoading(true)
+    api
+      .get<{
+        slots: {
+          start_time?: string
+          end_time?: string
+          start_at?: string
+          end_at?: string
+        }[]
+        is_holiday: boolean
+        holiday_name: string | null
+      }>(`/therapists/${therapistId}/available-slots/?date=${selectedDateKey}`)
+      .then((res) => {
+        if (cancelled) return
+        setHolidayName(res.is_holiday ? res.holiday_name : null)
+        const windows = (res.slots || [])
+          .map((slot) => {
+            if (slot.start_time && slot.end_time) {
+              return { start: slot.start_time.slice(0, 5), end: slot.end_time.slice(0, 5) }
+            }
+            if (slot.start_at && slot.end_at) {
+              const s = new Date(slot.start_at)
+              const e = new Date(slot.end_at)
+              const fmt = (dt: Date) =>
+                `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`
+              return { start: fmt(s), end: fmt(e) }
+            }
+            return null
+          })
+          .filter((w): w is { start: string; end: string } => Boolean(w))
+        setAvailableWindows(windows)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAvailableWindows([])
+          setHolidayName(null)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setSlotsLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [rescheduleOpen, visit?.therapist, selectedDateKey])
+
+  function openRescheduleModal() {
+    setRescheduleError(null)
+    setNewStart(defaultRescheduleStart(visit?.start_at))
+    setRescheduleOpen(true)
+  }
+
   async function onReschedule() {
     if (!visit) {
       return
     }
+    setRescheduleError(null)
+    if (isOffline) {
+      setRescheduleError(
+        'Brak połączenia z internetem. Zmiana terminu wymaga aktywnego połączenia.',
+      )
+      return
+    }
     if (newStart.getTime() <= Date.now()) {
-      toast.error('Nieprawidłowa data', 'Termin musi być w przyszłości.')
+      setRescheduleError('Termin wizyty musi być w przyszłości.')
       return
     }
     setBusy(true)
@@ -104,15 +182,7 @@ export default function VisitDetailScreen() {
       toast.success('Termin wizyty został zmieniony.')
     } catch (err) {
       const msg = getErrorMessage(err, 'Nie udało się zmienić terminu.')
-      let title = 'Błąd zmiany terminu'
-      if (msg.includes('zarezerwowana') || msg.includes('zajęt')) {
-        title = 'Godzina zajęta'
-      } else if (msg.includes('godzinach przyjęć')) {
-        title = 'Poza godzinami pracy'
-      } else if (msg.includes('wolnym od pracy') || msg.includes('święto')) {
-        title = 'Dzień wolny'
-      }
-      toast.error(title, msg)
+      setRescheduleError(msg)
     } finally {
       setBusy(false)
     }
@@ -317,7 +387,7 @@ export default function VisitDetailScreen() {
           <SectionCard>
             <Button
               title={isPending ? 'Zmień proponowany termin' : 'Zmień termin'}
-              onPress={() => setRescheduleOpen(true)}
+              onPress={openRescheduleModal}
             />
             <Field
               label={isPending ? 'Powód wycofania (opcjonalnie)' : 'Powód odwołania (opcjonalnie)'}
@@ -345,23 +415,53 @@ export default function VisitDetailScreen() {
         isEdit={isEditingReview}
       />
 
-      <Modal visible={rescheduleOpen} animationType="slide" transparent>
+      <Modal
+        visible={rescheduleOpen}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setRescheduleOpen(false)}
+        accessibilityViewIsModal
+      >
         <View style={styles.modalBackdrop}>
-          <KeyboardAwareForm style={styles.modalScroll} contentContainerStyle={styles.modalCard}>
-            <Text style={styles.title}>Nowy termin</Text>
-            <Text style={styles.muted}>
-              Wybierz dzień i godzinę. Koniec wyliczymy z czasu zabiegu (
-              {visit.therapy_type_duration_min || 45} min).
-            </Text>
-            <DateTimePickerField
-              label="Termin wizyty"
-              value={newStart}
-              onChange={setNewStart}
-              minimumDate={minimumDate}
-            />
-            <Button title="Zapisz termin" loading={busy} onPress={() => void onReschedule()} />
-            <Button title="Anuluj" variant="ghost" onPress={() => setRescheduleOpen(false)} />
-          </KeyboardAwareForm>
+          <View style={styles.modalSheet}>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.modalCard}
+            >
+              <Text style={styles.modalTitle}>Nowy termin</Text>
+              <Text style={styles.muted}>
+                Wybierz dzień i godzinę. Koniec wyliczymy z czasu zabiegu (
+                {visit.therapy_type_duration_min || 45} min).
+              </Text>
+              {rescheduleError ? <ErrorBanner message={rescheduleError} /> : null}
+              <DateTimePickerField
+                label="Termin wizyty"
+                value={newStart}
+                onChange={(next) => {
+                  setRescheduleError(null)
+                  setNewStart(next)
+                }}
+                minimumDate={minimumDate}
+              />
+              {slotsLoading ? (
+                <Text style={styles.muted}>Sprawdzanie godzin przyjęć terapeuty...</Text>
+              ) : holidayName ? (
+                <Text style={styles.muted}>
+                  Uwaga: {holidayName} — terapeuta może być niedostępny.
+                </Text>
+              ) : availableWindows.length > 0 ? (
+                <Text style={styles.muted}>
+                  Dostępność w tym dniu:{' '}
+                  {availableWindows.map((w) => `${w.start}–${w.end}`).join(', ')}
+                </Text>
+              ) : (
+                <Text style={styles.muted}>Brak zdefiniowanych godzin przyjęć w tym dniu.</Text>
+              )}
+              <Button title="Zapisz termin" loading={busy} onPress={() => void onReschedule()} />
+              <Button title="Anuluj" variant="ghost" onPress={() => setRescheduleOpen(false)} />
+            </ScrollView>
+          </View>
         </View>
       </Modal>
     </>
@@ -399,13 +499,18 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.35)',
     justifyContent: 'flex-end',
   },
-  modalScroll: {
-    maxHeight: '92%',
-  },
-  modalCard: {
+  modalSheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
+    maxHeight: '92%',
+  },
+  modalTitle: {
+    fontSize: typography.xl,
+    fontWeight: '700',
+    color: colors.ink,
+  },
+  modalCard: {
     padding: space.lg,
     gap: space.md,
     paddingBottom: space['3xl'],
