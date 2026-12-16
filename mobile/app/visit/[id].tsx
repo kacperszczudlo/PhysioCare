@@ -105,19 +105,19 @@ export default function VisitDetailScreen() {
     setSlotsLoading(true)
     api
       .get<{
-        slots: {
-          start_time?: string
-          end_time?: string
-          start_at?: string
-          end_at?: string
+        results?: {
+          start_time?: string | null
+          end_time?: string | null
+          start_at?: string | null
+          end_at?: string | null
         }[]
-        is_holiday: boolean
-        holiday_name: string | null
+        is_holiday?: boolean
+        holiday_name?: string | null
       }>(`/therapists/${therapistId}/available-slots/?date=${selectedDateKey}`)
       .then((res) => {
         if (cancelled) return
-        setHolidayName(res.is_holiday ? res.holiday_name : null)
-        const windows = (res.slots || [])
+        setHolidayName(res.is_holiday ? (res.holiday_name ?? 'Dzień ustawowo wolny') : null)
+        const windows = (res.results ?? [])
           .map((slot) => {
             if (slot.start_time && slot.end_time) {
               return { start: slot.start_time.slice(0, 5), end: slot.end_time.slice(0, 5) }
