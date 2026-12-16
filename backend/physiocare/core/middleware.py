@@ -216,7 +216,7 @@ class SecurityHeadersMiddleware:
 
         if 'Permissions-Policy' not in response:
             response['Permissions-Policy'] = (
-                "camera=(), microphone=(), geolocation=(), payment=(), usb=(), display-capture=()"
+                "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), display-capture=()"
             )
 
         if 'Cross-Origin-Opener-Policy' not in response:

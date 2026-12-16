@@ -28,7 +28,7 @@ class TestSecurityHeaders:
         permissions: str = response['Permissions-Policy']
         assert "camera=()" in permissions
         assert "microphone=()" in permissions
-        assert "geolocation=()" in permissions
+        assert "geolocation=(self)" in permissions
 
         assert 'Cross-Origin-Opener-Policy' in response
         assert response['Cross-Origin-Opener-Policy'] == 'same-origin-allow-popups'
