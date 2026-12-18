@@ -65,7 +65,7 @@ export function VisitFormModal({
   const { toast } = useToast()
   const isEdit = visit != null
   const isPending = visit?.status === 'PENDING_APPROVAL'
-  const isScheduled = visit?.status === 'SCHEDULED'
+  const canEditStatus = isEdit && !isPending && visit?.status !== 'CANCELLED'
 
   const [patients, setPatients] = useState<PatientSummary[]>([])
   const [options, setOptions] = useState<VisitTypeOption[]>([])
@@ -81,6 +81,7 @@ export function VisitFormModal({
   const [prep, setPrep] = useState('')
   const [patientSummary, setPatientSummary] = useState('')
   const [location, setLocation] = useState('')
+  const [visitStatus, setVisitStatus] = useState<'SCHEDULED' | 'COMPLETED' | 'NO_SHOW'>('SCHEDULED')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -114,6 +115,9 @@ export function VisitFormModal({
       setPrep(visit.prep_instructions || '')
       setPatientSummary(visit.patient_summary || '')
       setLocation(visit.location_address || '')
+      setVisitStatus(
+        visit.status === 'COMPLETED' || visit.status === 'NO_SHOW' ? visit.status : 'SCHEDULED',
+      )
       setPatientId(visit.patient)
       setTherapyTypeId(visit.therapy_type)
     } else {
@@ -123,6 +127,7 @@ export function VisitFormModal({
       setPrep('')
       setPatientSummary('')
       setLocation('')
+      setVisitStatus('SCHEDULED')
       setPatientId('')
       setTherapyTypeId('')
     }
@@ -244,6 +249,7 @@ export function VisitFormModal({
           prep_instructions: prep.trim(),
           patient_summary: patientSummary.trim(),
           location_address: location.trim(),
+          ...(canEditStatus ? { status: visitStatus } : {}),
         }
         const updated = await schedulingApi.updateVisit(visit.id, payload)
         toast.success('Zaktualizowano wizytę.')
@@ -291,34 +297,6 @@ export function VisitFormModal({
       onClose()
     } catch (err) {
       const errMsg = err instanceof ApiError ? err.message : 'Nie udało się odrzucić zgłoszenia.'
-      setError(errMsg)
-      toast.error(errMsg)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function onMarkStatus(nextStatus: 'COMPLETED' | 'NO_SHOW') {
-    if (!visit || !isScheduled) {
-      return
-    }
-    setBusy(true)
-    setError(null)
-    try {
-      const updated = await schedulingApi.updateVisit(visit.id, {
-        status: nextStatus,
-        patient_summary: patientSummary.trim(),
-      })
-      toast.success(
-        nextStatus === 'COMPLETED'
-          ? 'Wizyta została oznaczona jako zakończona.'
-          : 'Oznaczono nieobecność pacjenta na wizycie.',
-      )
-      onUpdated?.(updated)
-      onClose()
-    } catch (err) {
-      const errMsg =
-        err instanceof ApiError ? err.message : 'Nie udało się zaktualizować statusu wizyty.'
       setError(errMsg)
       toast.error(errMsg)
     } finally {
@@ -510,27 +488,36 @@ export function VisitFormModal({
             </p>
           ) : null}
 
-          {isEdit && isScheduled ? (
+          {canEditStatus ? (
             <div className="ui-field">
-              <span className="ui-field__label">Realizacja wizyty</span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => void onMarkStatus('COMPLETED')}
-                  disabled={busy}
-                >
-                  Oznacz jako zakończoną
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => void onMarkStatus('NO_SHOW')}
-                  disabled={busy}
-                >
-                  Nieobecność
-                </Button>
+              <span className="ui-field__label">Status wizyty</span>
+              <div
+                role="group"
+                aria-label="Status wizyty"
+                style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}
+              >
+                {(
+                  [
+                    { value: 'SCHEDULED', label: 'Zaplanowana' },
+                    { value: 'COMPLETED', label: 'Zakończona' },
+                    { value: 'NO_SHOW', label: 'Nieobecność' },
+                  ] as const
+                ).map((option) => (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    variant={visitStatus === option.value ? 'primary' : 'secondary'}
+                    aria-pressed={visitStatus === option.value}
+                    onClick={() => setVisitStatus(option.value)}
+                    disabled={busy}
+                  >
+                    {option.label}
+                  </Button>
+                ))}
               </div>
+              <span className="ui-field__hint">
+                Zmiana statusu zapisze się po kliknięciu „Zapisz zmiany” i można ją później cofnąć.
+              </span>
             </div>
           ) : null}
 
