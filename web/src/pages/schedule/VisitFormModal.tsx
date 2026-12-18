@@ -65,6 +65,7 @@ export function VisitFormModal({
   const { toast } = useToast()
   const isEdit = visit != null
   const isPending = visit?.status === 'PENDING_APPROVAL'
+  const isScheduled = visit?.status === 'SCHEDULED'
 
   const [patients, setPatients] = useState<PatientSummary[]>([])
   const [options, setOptions] = useState<VisitTypeOption[]>([])
@@ -297,6 +298,34 @@ export function VisitFormModal({
     }
   }
 
+  async function onMarkStatus(nextStatus: 'COMPLETED' | 'NO_SHOW') {
+    if (!visit || !isScheduled) {
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const updated = await schedulingApi.updateVisit(visit.id, {
+        status: nextStatus,
+        patient_summary: patientSummary.trim(),
+      })
+      toast.success(
+        nextStatus === 'COMPLETED'
+          ? 'Wizyta została oznaczona jako zakończona.'
+          : 'Oznaczono nieobecność pacjenta na wizycie.',
+      )
+      onUpdated?.(updated)
+      onClose()
+    } catch (err) {
+      const errMsg =
+        err instanceof ApiError ? err.message : 'Nie udało się zaktualizować statusu wizyty.'
+      setError(errMsg)
+      toast.error(errMsg)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const endPreview = (() => {
     if (!selectedType || !startLocal) {
       return null
@@ -479,6 +508,30 @@ export function VisitFormModal({
             <p className="ui-modal__error" role="alert">
               {error}
             </p>
+          ) : null}
+
+          {isEdit && isScheduled ? (
+            <div className="ui-field">
+              <span className="ui-field__label">Realizacja wizyty</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void onMarkStatus('COMPLETED')}
+                  disabled={busy}
+                >
+                  Oznacz jako zakończoną
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void onMarkStatus('NO_SHOW')}
+                  disabled={busy}
+                >
+                  Nieobecność
+                </Button>
+              </div>
+            </div>
           ) : null}
 
           <div className="ui-modal__actions">
