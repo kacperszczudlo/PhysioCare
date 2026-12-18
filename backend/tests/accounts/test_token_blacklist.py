@@ -62,6 +62,7 @@ def test_logout_blacklists_refresh_token(api_client: object, patient: object) ->
     refresh = login.data['refresh']
 
     # Act
+    api_client.credentials(HTTP_AUTHORIZATION=f'Bearer {login.data["access"]}')
     logout = api_client.post('/api/v1/auth/logout/', {'refresh': refresh}, format='json')
     # Assert
     assert logout.status_code == status.HTTP_200_OK

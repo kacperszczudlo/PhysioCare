@@ -201,6 +201,7 @@ def test_mfa_login_flow_step2_backup_code_is_single_use(api_client: object, ther
     # Assert
     assert resp1.status_code == status.HTTP_200_OK
 
+    api_client.cookies.clear()
     mfa_token2 = issue_mfa_preauth_token(therapist.user)
     resp2 = api_client.post(
         '/api/v1/auth/2fa/login/',
