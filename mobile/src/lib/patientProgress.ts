@@ -92,22 +92,51 @@ export function buildWeekExerciseProgress(
   return result
 }
 
-/**
- * Zlicza liczbę wizyt o statucie 'COMPLETED' (zakończone).
- *
- * @param visits - Lista wizyt pacjenta.
- * @returns Liczba zakończonych wizyt.
- */
-export function countCompletedVisits(visits: Visit[]): number {
-  return visits.filter((v) => v.status === 'COMPLETED').length
+/** Zwraca znacznik czasu końca wizyty (lub początku, jeśli brak końca), albo null gdy brak dat. */
+function visitTimestampMs(visit: Visit): number | null {
+  const raw = visit.end_at || visit.start_at
+  if (!raw) {
+    return null
+  }
+  const ms = Date.parse(raw)
+  return Number.isNaN(ms) ? null : ms
 }
 
 /**
- * Zlicza liczbę zaplanowanych lub oczekujących wizyt.
+ * Zlicza liczbę wizyt odbytych przez pacjenta (status 'COMPLETED' lub zaplanowana wizyta, której czas już minął).
  *
  * @param visits - Lista wizyt pacjenta.
+ * @param now - Aktualny punkt odniesienia w czasie (domyślnie teraz).
+ * @returns Liczba odbytych wizyt.
+ */
+export function countCompletedVisits(visits: Visit[], now = new Date()): number {
+  const nowMs = now.getTime()
+  return visits.filter((v) => {
+    if (v.status === 'COMPLETED') {
+      return true
+    }
+    if (v.status === 'SCHEDULED') {
+      const ts = visitTimestampMs(v)
+      return ts !== null && ts <= nowMs
+    }
+    return false
+  }).length
+}
+
+/**
+ * Zlicza liczbę zaplanowanych lub oczekujących wizyt, które jeszcze się nie zakończyły.
+ *
+ * @param visits - Lista wizyt pacjenta.
+ * @param now - Aktualny punkt odniesienia w czasie (domyślnie teraz).
  * @returns Liczba nadchodzących wizyt.
  */
-export function countUpcomingVisits(visits: Visit[]): number {
-  return visits.filter((v) => v.status === 'SCHEDULED' || v.status === 'PENDING_APPROVAL').length
+export function countUpcomingVisits(visits: Visit[], now = new Date()): number {
+  const nowMs = now.getTime()
+  return visits.filter((v) => {
+    if (v.status !== 'SCHEDULED' && v.status !== 'PENDING_APPROVAL') {
+      return false
+    }
+    const ts = visitTimestampMs(v)
+    return ts === null || ts > nowMs
+  }).length
 }

@@ -20,9 +20,29 @@ export type AuthenticatedMediaSource = {
   headers?: Record<string, string>
 }
 
+function isExternalMediaUrl(resolved: string): boolean {
+  if (!/^https?:\/\//i.test(resolved)) {
+    return false
+  }
+  try {
+    const targetOrigin = new URL(resolved).origin
+    const apiOrigin = API_BASE_URL.startsWith('http') ? new URL(API_BASE_URL).origin : null
+    if (apiOrigin && targetOrigin === apiOrigin) {
+      return false
+    }
+    if (typeof window !== 'undefined' && targetOrigin === window.location.origin) {
+      return false
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
 /**
- * Buduje obiekt źródła multimediów zawierający token Bearer JWT.
- * Przydatne dla komponentów obsługujących nagłówki (np. `expo-video`).
+ * Pobiera chroniony plik wideo lub multimedialny z automatycznym odświeżeniem tokenu
+ * i zwraca lokalne źródło (`blob:` na Expo Web lub `file://` na urządzeniu mobilnym).
+ * Zewnętrzne adresy URL zwraca bezpośrednio bez nagłówka `Authorization`.
  *
  * @param path - Względna lub bezwzględna ścieżka do pliku multimedialnego.
  * @returns Zwraca obietnicę z obiektem `AuthenticatedMediaSource` lub `null`.
@@ -35,15 +55,16 @@ export async function getAuthenticatedMediaSource(
     return null
   }
 
-  const access = await tokenStorage.getAccess()
-  if (!access) {
+  if (isExternalMediaUrl(uri)) {
+    return { uri }
+  }
+
+  const downloaded = await downloadAuthenticatedFile(path as string, 'exercise.mp4')
+  if (!downloaded.uri) {
     return null
   }
 
-  return {
-    uri,
-    headers: { Authorization: `Bearer ${access}` },
-  }
+  return { uri: downloaded.uri }
 }
 
 /** Tworzy bezwzględny URL z uwzględnieniem mapowania hosta LAN */

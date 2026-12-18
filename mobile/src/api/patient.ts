@@ -271,8 +271,19 @@ export const patientApi = {
    * @returns Lista wizyt.
    */
   async getVisits(status: 'upcoming' | 'past') {
-    const data = await api.get<Visit[] | Paginated<Visit>>(`/me/visits/?status=${status}`)
-    return unwrapList(data)
+    const MAX_PAGES = 5
+    const all: Visit[] = []
+    for (let page = 1; page <= MAX_PAGES; page += 1) {
+      const suffix = page === 1 ? '' : `&page=${page}`
+      const data = await api.get<Visit[] | Paginated<Visit>>(
+        `/me/visits/?status=${status}${suffix}`,
+      )
+      all.push(...unwrapList(data))
+      if (Array.isArray(data) || !data.next) {
+        break
+      }
+    }
+    return all
   },
 
   /**

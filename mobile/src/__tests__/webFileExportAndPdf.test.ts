@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { openAuthenticatedPdf } from '@/lib/authMedia'
+import { getAuthenticatedMediaSource, openAuthenticatedPdf } from '@/lib/authMedia'
 import { sharePatientDataExport } from '@/lib/dataExport'
 
 const { platformMock } = vi.hoisted(() => ({
@@ -82,5 +82,26 @@ describe('web PDF and GDPR data export', () => {
 
     expect(res).toMatchObject({ delivered: true, mode: 'saved' })
     expect(clickSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('fetches protected exercise video as blob URL on web and returns external video URLs directly', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(new Blob(['mp4-bytes']), { status: 200 }))
+    const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:video-1')
+
+    const protectedSource = await getAuthenticatedMediaSource('/media/exercises/demo.mp4')
+    expect(protectedSource).toEqual({ uri: 'blob:video-1' })
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'http://localhost:8000/media/exercises/demo.mp4',
+      expect.objectContaining({
+        headers: { Authorization: 'Bearer mock-token' },
+      }),
+    )
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1)
+
+    const externalSource = await getAuthenticatedMediaSource('https://cdn.example.com/video.mp4')
+    expect(externalSource).toEqual({ uri: 'https://cdn.example.com/video.mp4' })
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
   })
 })

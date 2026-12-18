@@ -67,7 +67,9 @@ export default function ExerciseDetailScreen() {
   const [mediaError, setMediaError] = useState<string | null>(null)
   const hasCachedRef = useRef(false)
 
-  const { source: mediaSource } = useAuthenticatedMediaSource(item?.exercise_file_url)
+  const { source: mediaSource, loading: mediaLoading } = useAuthenticatedMediaSource(
+    item?.exercise_file_url,
+  )
 
   // Sprawdź czy mamy to ćwiczenie zapamiętane w pamięci trwałej offline
   useEffect(() => {
@@ -242,7 +244,9 @@ export default function ExerciseDetailScreen() {
               </View>
 
               {item.exercise_media_type === 'VIDEO' ? (
-                mediaSource ? (
+                mediaLoading ? (
+                  <LoadingBlock label="Ładowanie wideo…" />
+                ) : mediaSource ? (
                   <ExerciseVideoPlayer source={mediaSource} />
                 ) : (
                   <Text style={styles.mediaError}>Brak pliku wideo.</Text>
