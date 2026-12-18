@@ -1,5 +1,6 @@
 import pyotp
 import pytest
+from django.core.cache import cache
 from rest_framework import status
 
 from accounts.email_codes import issue_email_code
@@ -10,6 +11,14 @@ from accounts.mfa import (
     issue_mfa_setup_token,
 )
 from accounts.models import EmailCodePurpose, UserMFA
+
+
+@pytest.fixture(autouse=True)
+def _clear_auth_throttle() -> object:
+    """Czyści cache limitów zapytań (throttle) między testami MFA."""
+    cache.clear()
+    yield
+    cache.clear()
 
 
 @pytest.mark.django_db
