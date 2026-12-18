@@ -104,5 +104,5 @@ class CookieJWTAuthentication(JWTAuthentication):
                 if parsed.scheme and parsed.netloc:
                     origin = f'{parsed.scheme}://{parsed.netloc}'
 
-        if origin and not is_trusted_csrf_origin(origin):
+        if not origin or not is_trusted_csrf_origin(origin):
             raise PermissionDenied('Żądanie międzywitrynowe (CSRF) zablokowane dla nieautoryzowanego pochodzenia.')

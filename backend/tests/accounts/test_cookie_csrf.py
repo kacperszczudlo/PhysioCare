@@ -39,6 +39,26 @@ class TestCookieJwtCsrfProtection:
         assert response.status_code == status.HTTP_403_FORBIDDEN
         assert 'CSRF' in str(response.data)
 
+    def test_missing_origin_and_referer_with_cookie_auth_is_blocked(self) -> None:
+        """Weryfikuje, że żądanie modyfikujące stan bez Origin i Referer przy sesji ciasteczkowej jest blokowane (403)."""
+        user = User.objects.create_user(
+            email='patient.missing_origin@physiocare.test',
+            password='StrongPassword123!',
+            first_name='Jan',
+            last_name='Kowalski',
+            role='PATIENT',
+        )
+        refresh = RefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
+
+        client = APIClient()
+        client.cookies['access_token'] = access_token
+
+        response = client.post('/api/v1/auth/logout/', {}, format='json')
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert 'CSRF' in str(response.data)
+
     def test_trusted_origin_with_cookie_auth_is_allowed(self) -> None:
         """Weryfikuje, że żądanie z zaufanego Origin (np. Cloudflare Pages projektu) jest pomyślnie autoryzowane."""
         user = User.objects.create_user(
