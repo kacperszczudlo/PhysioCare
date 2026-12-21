@@ -59,6 +59,34 @@ Zarządzanie wizerunkiem i standardami komunikacji:
 
 ---
 
+### 1.6. RODO i Prywatność — wnioski o usunięcie konta (`/admin/privacy`)
+Zarządzanie wnioskami o realizację prawa do bycia zapomnianym (Art. 17 RODO) oraz rejestrem zgód:
+* **Kolejka wniosków o usunięcie konta:** przegląd zgłoszeń pacjentów wraz z datą, powodem rezygnacji oraz statusem realizacji.
+* **Anonimizacja z 20-letnią retencją EDM:** zatwierdzenie wniosku nieodwracalnie anonimizuje dane osobowe (PII), unieważnia tokeny sesyjne i blokuje konto, zachowując zanonimizowaną dokumentację medyczną zgodnie z ustawą o prawach pacjenta.
+* **Minimalizacja danych:** administrator realizuje procedury RODO bez dostępu do zaszyfrowanej treści medycznej pacjentów.
+
+![RODO i Prywatność Administratora](screenshots/admin_privacy.png)
+
+---
+
+### 1.7. Profil administratora (`/admin/profile`)
+Wizytówka konta administratora systemu:
+* **Dane personalne i rola:** podgląd tożsamości administratora (`ADMIN`) oraz statusu aktywności konta.
+* **Status 2FA i uprawnienia:** weryfikacja aktywnego zabezpieczenia dwuskładnikowego TOTP oraz jawny wykaz zakresu uprawnień operacyjnych w panelu.
+
+![Profil Administratora](screenshots/admin_profile.png)
+
+---
+
+### 1.8. Ustawienia konta i sesji administratora (`/admin/settings`)
+Centralne zarządzanie bezpieczeństwem konta i sesją w panelu administracyjnym:
+* **Uwierzytelnianie dwuskładnikowe (2FA):** zarządzanie aktywną konfiguracją TOTP (włączanie/wyłączanie z potwierdzeniem kodem).
+* **Zmiana hasła i sesja:** bezpieczna zmiana hasła z natychmiastowym unieważnieniem aktywnych tokenów odświeżających oraz dostęp do dokumentów prawnych.
+
+![Ustawienia Administratora](screenshots/admin_settings.png)
+
+---
+
 ## 2. Panel Fizjoterapeuty (Web)
 
 Panel kliniczny fizjoterapeuty wspiera codzienną pracę gabinetu: prowadzenie dokumentacji medycznej, diagnostykę bólu, planowanie wizyt oraz zadawanie ćwiczeń domowych.
@@ -189,6 +217,24 @@ Formularz zakładania konta fizjoterapeuty:
 
 ---
 
+### 4.2a. Weryfikacja adresu e-mail (`/verify-email`)
+Potwierdzanie własności adresu e-mail po rejestracji konta:
+* **Jednorazowy kod weryfikacyjny:** weryfikacja 6-cyfrowego kodu przesłanego na adres e-mail użytkownika z limitem prób i czasem wygaśnięcia.
+* **Ponowne wysłanie kodu:** możliwość bezpiecznego wygenerowania nowego kodu z ochroną przed nadużyciami (throttling).
+
+![Weryfikacja E-mail](screenshots/verify_email_web.png)
+
+---
+
+### 4.2b. Resetowanie hasła (`/password-reset`, `/reset`)
+Bezpieczna procedura odzyskiwania dostępu do konta:
+* **Żądanie kodu resetującego:** formularz inicjujący wysyłkę jednorazowego tokenu/kodu resetu hasła (chroniony mechanizmem reCAPTCHA oraz limitowaniem żądań).
+* **Ustawienie nowego hasła:** walidacja polityki siły hasła oraz unieważnienie dotychczasowych tokenów sesyjnych po zmianie.
+
+![Resetowanie Hasła](screenshots/password_reset_web.png)
+
+---
+
 ### 4.3. Klauzula RODO i ochrona danych szczególnych kategorii (`/privacy`)
 Ochrona prywatności pacjentów:
 * **Zgody Art. 9 RODO:** jednoznaczna podstawa prawna na przetwarzanie danych o stanie zdrowia.
@@ -196,6 +242,24 @@ Ochrona prywatności pacjentów:
 * **Polityka retencji i anonimizacji:** wsparcie dla prawa do bycia zapomnianym z zachowaniem wymogów ustawowych przechowywania dokumentacji medycznej.
 
 ![Polityka Prywatności i RODO](screenshots/tc003_privacy_web.png)
+
+---
+
+### 4.3a. Polityka cookies (`/cookies`)
+Przejrzysta informacja o wykorzystywanych plikach cookies i pamięci lokalnej:
+* **Techniczne ciasteczka sesyjne:** opis niezbędnych ciasteczek `HttpOnly` / `SameSite` oraz tokenów CSRF i uwierzytelniających.
+* **Brak śledzenia reklamowego:** deklaracja niewykorzystywania ciasteczek marketingowych i profilujących.
+
+![Polityka Cookies](screenshots/cookies_web.png)
+
+---
+
+### 4.3b. Informacja o usuwaniu konta (`/account-deletion`)
+Publiczna strona informacyjna i instrukcja realizacji prawa do usunięcia konta (wymagana m.in. przez Google Play):
+* **Ścieżka w aplikacji i poza aplikacją:** instrukcja złożenia wniosku w module prywatności aplikacji mobilnej oraz alternatywnego zgłoszenia.
+* **Zakres anonimizacji i retencji:** jasne wyjaśnienie, które dane są bezpowrotnie usuwane/anonimizowane, a które podlegają ustawowej retencji EDM.
+
+![Usuwanie Konta](screenshots/account_deletion_web.png)
 
 ---
 
